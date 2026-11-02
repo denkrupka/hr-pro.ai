@@ -81,6 +81,29 @@ export async function extractAnswers(env, transcripts, kind) {
   return { answers: jj, summary };
 }
 
+// Перевод текста (резюме звонка) на язык интерфейса. Возвращает только перевод.
+const TR_LANG = { ru: 'русский', pl: 'польский', en: 'английский' };
+export async function translate(env, text, lang) {
+  if (!text || !String(text).trim()) return '';
+  const L = TR_LANG[lang] || 'русский';
+  const system = `Переведи текст на ${L} язык. Верни ТОЛЬКО перевод, без кавычек и пояснений. Если текст уже на ${L} языке — верни его без изменений.`;
+  const out = await callClaude(env, system, String(text), 700);
+  return String(out || '').trim();
+}
+
+// Отказ кандидата от вакансии (не путать с «неудобно сейчас»/просьбой перезвонить).
+export async function detectRefusal(env, transcript) {
+  if (!transcript || transcript.trim().length < 20) return { refused: false, reason: '' };
+  const system = `Определи по расшифровке звонка HR-ассистента кандидату, ОТКАЗАЛСЯ ли кандидат от вакансии / продолжения процесса найма (сказал, что не хочет, не интересно, передумал, нашёл другую работу, не та сфера, не устраивают условия, просил больше не звонить по этой вакансии).
+НЕ считай отказом: «неудобно говорить сейчас», просьбу перезвонить позже, сомнения с продолжением разговора, нейтральный или позитивный разговор.
+Верни СТРОГО JSON без пояснений: {"refused": true|false, "reason": "причина отказа кратко, по словам кандидата; пустая строка если не отказался"}.`;
+  try {
+    const out = await callClaude(env, system, 'Расшифровка разговора:\n\n' + transcript, 250);
+    const jj = parseJson(out) || {};
+    return { refused: !!jj.refused, reason: jj.reason || '' };
+  } catch (_) { return { refused: false, reason: '' }; }
+}
+
 export async function detectCallback(env, transcript, nowStr, lang) {
   if (!transcript || transcript.trim().length < 20) return { requested: false, at: null, note: '' };
   const system = `Определи по расшифровке телефонного разговора, просил ли собеседник ПЕРЕЗВОНИТЬ ему позже, и на какое конкретное время.

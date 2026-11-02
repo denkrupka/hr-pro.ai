@@ -66,7 +66,7 @@ const I18N = {
     col_candidate: 'Кандидат', col_results: 'Результаты', col_id: 'ID', col_stage: 'Этап', col_sexage: 'Пол · возраст', col_tel: 'Телефон', col_result: '★ Резалт', col_logic: '★ Логис', col_date: 'Дата', col_city: 'Город', col_comment: 'Комментарий', sending: 'Отправка…',
     pick_title: 'Выберите тесты для отправки', pick_sub: 'Можно выбрать несколько — кандидат получит по одному тесту каждого типа.', q_word: 'вопросов', min_word: 'мин', test_selected: 'Тест выбран ✓', select_test: 'Выбрать тест', done: 'Готово', pick_one: 'Выберите хотя бы один тест',
     desc_tools: 'Тест на оценку характера и личностных качеств по 10 показателям', desc_result: 'Сценарный тест для оценки продуктивности соискателя на предыдущей работе', desc_logic: 'Тест на проверку уровня интеллекта (IQ) — способности мыслить и принимать решения', desc_sales: 'Тест на оценку способностей человека как специалиста в области продаж по 12 показателям',
-    bal_eyebrow: 'Баланс и оплата', bal_title: 'Ваш баланс тестов', bal_available: 'Доступно к отправке', bal_total: 'Всего куплено', bal_pending: 'В ожидании списания', bal_topup_h: 'Пополнить баланс', tests_word: 'тестов', bal_save: 'Выгода', bal_per: 'за тест', bal_buy: 'Купить', bal_hit: 'Хит', bal_history: 'История', bal_no_purch: 'Пока нет движений по балансу.', bal_stripe: 'Оплата картой через Stripe.', bal_demo: 'Демо-режим: оплата зачисляется мгновенно.', bal_paying: 'Оплата…', bal_topped: 'Баланс пополнен ✓', bal_ttl_note: 'Тесты действуют 1 год с даты пополнения.', bal_ttl_next: 'Ближайшее сгорание —',
+    bal_eyebrow: 'Баланс и оплата', bal_title: 'Ваш баланс тестов', bal_available: 'Доступно к отправке', bal_total: 'Всего куплено', bal_pending: 'В ожидании списания', bal_topup_h: 'Пополнить баланс', tests_word: 'тестов', bal_save: 'Выгода', bal_per: 'за тест', bal_buy: 'Купить', bal_hit: 'Хит', bal_history: 'История', bal_no_purch: 'Пока нет движений по балансу.', bal_invoice: 'Фактура', bal_invoice_wait: 'Готовим фактуру…', bal_stripe: 'Оплата картой через Stripe.', bal_demo: 'Демо-режим: оплата зачисляется мгновенно.', bal_paying: 'Оплата…', bal_topped: 'Баланс пополнен ✓', bal_ttl_note: 'Тесты действуют 1 год с даты пополнения.', bal_ttl_next: 'Ближайшее сгорание —',
     set_account: 'Аккаунт', set_title: 'Настройки аккаунта', set_profile: 'Профиль', set_params: 'Параметры', set_notify: 'Уведомления', set_templates: 'Шаблоны писем', set_security: 'Безопасность',
     prof_edit: 'Изменение информации', prof_email: 'Ваш Email', prof_name: 'Ваше имя', prof_surname: 'Ваша фамилия', prof_company: 'Название компании', prof_employees: 'Кол-во сотрудников', prof_phone: 'Контактный номер', prof_logo: 'Логотип компании', prof_no_logo: 'Нет логотипа', prof_upload: 'Загрузить и кадрировать', prof_remove: 'Убрать', save: 'Сохранить', saved: 'Сохранено', cancel: 'Отмена',
     par_tz: 'Часовой пояс', par_uilang: 'Язык интерфейса', order_title: 'Очередность тестов', order_sub: 'Порядок, в котором кандидат получает тесты, когда отправляется несколько сразу.', order_save: 'Сохранить порядок',
@@ -124,7 +124,7 @@ const I18N = {
     col_candidate: 'Kandydat', col_results: 'Wyniki', col_id: 'ID', col_stage: 'Etap', col_sexage: 'Płeć · wiek', col_tel: 'Telefon', col_result: '★ Result', col_logic: '★ Logic', col_date: 'Data', col_city: 'Miasto', col_comment: 'Komentarz', sending: 'Wysyłanie…',
     pick_title: 'Wybierz testy do wysłania', pick_sub: 'Możesz wybrać kilka — kandydat otrzyma po jednym teście każdego typu.', q_word: 'pytań', min_word: 'min', test_selected: 'Wybrano ✓', select_test: 'Wybierz test', done: 'Gotowe', pick_one: 'Wybierz co najmniej jeden test',
     desc_tools: 'Test oceny charakteru i cech osobowości wg 10 wskaźników', desc_result: 'Scenariuszowy test oceny produktywności kandydata w poprzedniej pracy', desc_logic: 'Test poziomu inteligencji (IQ) — zdolności myślenia i podejmowania decyzji', desc_sales: 'Test oceny umiejętności sprzedażowych wg 12 wskaźników',
-    bal_eyebrow: 'Saldo i płatności', bal_title: 'Twoje saldo testów', bal_available: 'Dostępne do wysłania', bal_total: 'Łącznie kupione', bal_pending: 'Oczekuje na pobranie', bal_topup_h: 'Doładuj saldo', tests_word: 'testów', bal_save: 'Oszczędność', bal_per: 'za test', bal_buy: 'Kup', bal_hit: 'Hit', bal_history: 'Historia', bal_no_purch: 'Brak operacji na saldzie.', bal_stripe: 'Płatność kartą przez Stripe.', bal_demo: 'Tryb demo: płatność księgowana natychmiast.', bal_paying: 'Płatność…', bal_topped: 'Saldo doładowane ✓', bal_ttl_note: 'Testy są ważne 1 rok od daty doładowania.', bal_ttl_next: 'Najbliższe wygaśnięcie —',
+    bal_eyebrow: 'Saldo i płatności', bal_title: 'Twoje saldo testów', bal_available: 'Dostępne do wysłania', bal_total: 'Łącznie kupione', bal_pending: 'Oczekuje na pobranie', bal_topup_h: 'Doładuj saldo', tests_word: 'testów', bal_save: 'Oszczędność', bal_per: 'za test', bal_buy: 'Kup', bal_hit: 'Hit', bal_history: 'Historia', bal_no_purch: 'Brak operacji na saldzie.', bal_invoice: 'Faktura', bal_invoice_wait: 'Przygotowujemy fakturę…', bal_stripe: 'Płatność kartą przez Stripe.', bal_demo: 'Tryb demo: płatność księgowana natychmiast.', bal_paying: 'Płatność…', bal_topped: 'Saldo doładowane ✓', bal_ttl_note: 'Testy są ważne 1 rok od daty doładowania.', bal_ttl_next: 'Najbliższe wygaśnięcie —',
     set_account: 'Konto', set_title: 'Ustawienia konta', set_profile: 'Profil', set_params: 'Parametry', set_notify: 'Powiadomienia', set_templates: 'Szablony e-maili', set_security: 'Bezpieczeństwo',
     prof_edit: 'Zmiana danych', prof_email: 'Twój e-mail', prof_name: 'Imię', prof_surname: 'Nazwisko', prof_company: 'Nazwa firmy', prof_employees: 'Liczba pracowników', prof_phone: 'Numer kontaktowy', prof_logo: 'Logo firmy', prof_no_logo: 'Brak logo', prof_upload: 'Wgraj i przytnij', prof_remove: 'Usuń', save: 'Zapisz', saved: 'Zapisano', cancel: 'Anuluj',
     par_tz: 'Strefa czasowa', par_uilang: 'Język interfejsu', order_title: 'Kolejność testów', order_sub: 'Kolejność, w jakiej kandydat otrzymuje testy, gdy wysyłasz kilka naraz.', order_save: 'Zapisz kolejność',
@@ -182,7 +182,7 @@ const I18N = {
     col_candidate: 'Candidate', col_results: 'Results', col_id: 'ID', col_stage: 'Stage', col_sexage: 'Sex · age', col_tel: 'Phone', col_result: '★ Result', col_logic: '★ Logic', col_date: 'Date', col_city: 'City', col_comment: 'Comment', sending: 'Sending…',
     pick_title: 'Select tests to send', pick_sub: 'You can pick several — the candidate gets one test of each type.', q_word: 'questions', min_word: 'min', test_selected: 'Selected ✓', select_test: 'Select test', done: 'Done', pick_one: 'Select at least one test',
     desc_tools: 'Personality and character assessment across 10 traits', desc_result: 'Scenario test assessing the candidate’s productivity at previous jobs', desc_logic: 'Intelligence (IQ) test — thinking speed and decision-making', desc_sales: 'Sales competency assessment across 12 indicators',
-    bal_eyebrow: 'Balance & payment', bal_title: 'Your test balance', bal_available: 'Available to send', bal_total: 'Total purchased', bal_pending: 'Pending charge', bal_topup_h: 'Top up balance', tests_word: 'tests', bal_save: 'Save', bal_per: 'per test', bal_buy: 'Buy', bal_hit: 'Popular', bal_history: 'History', bal_no_purch: 'No balance activity yet.', bal_stripe: 'Card payment via Stripe.', bal_demo: 'Demo mode: payment credited instantly.', bal_paying: 'Processing…', bal_topped: 'Balance topped up ✓', bal_ttl_note: 'Tests are valid for 1 year from the top-up date.', bal_ttl_next: 'Next to expire —',
+    bal_eyebrow: 'Balance & payment', bal_title: 'Your test balance', bal_available: 'Available to send', bal_total: 'Total purchased', bal_pending: 'Pending charge', bal_topup_h: 'Top up balance', tests_word: 'tests', bal_save: 'Save', bal_per: 'per test', bal_buy: 'Buy', bal_hit: 'Popular', bal_history: 'History', bal_no_purch: 'No balance activity yet.', bal_invoice: 'Invoice', bal_invoice_wait: 'Preparing the invoice…', bal_stripe: 'Card payment via Stripe.', bal_demo: 'Demo mode: payment credited instantly.', bal_paying: 'Processing…', bal_topped: 'Balance topped up ✓', bal_ttl_note: 'Tests are valid for 1 year from the top-up date.', bal_ttl_next: 'Next to expire —',
     set_account: 'Account', set_title: 'Account settings', set_profile: 'Profile', set_params: 'Parameters', set_notify: 'Notifications', set_templates: 'Email templates', set_security: 'Security',
     prof_edit: 'Edit information', prof_email: 'Your email', prof_name: 'First name', prof_surname: 'Last name', prof_company: 'Company name', prof_employees: 'Number of employees', prof_phone: 'Contact number', prof_logo: 'Company logo', prof_no_logo: 'No logo', prof_upload: 'Upload and crop', prof_remove: 'Remove', save: 'Save', saved: 'Saved', cancel: 'Cancel',
     par_tz: 'Time zone', par_uilang: 'Interface language', order_title: 'Test order', order_sub: 'The order in which the candidate receives tests when several are sent at once.', order_save: 'Save order',
@@ -312,6 +312,7 @@ function stagePill(stage) {
 function stageOptions(cur) { return STAGES.map(s => `<option value="${s.id}" ${(cur || 'Без этапа') === s.id ? 'selected' : ''}>${tr(s.id)}</option>`).join(''); }
 window.setStageFromReport = async (pid, stage) => { try { await api('/api/participants/' + pid, { method: 'PUT', body: JSON.stringify({ stage }) }); toast('Этап: ' + stage); const rp = state.participants.find(p => p.id === pid); if (rp) rp.stage = stage; } catch (e) { toast(e.message); } };
 // Смена этапа из карточки кандидата (обновляет данные, без перерисовки формы).
+window.setCandLang = async (pid, lang) => { try { const d = await api('/api/participants/' + pid + '/lang', { method: 'POST', body: JSON.stringify({ lang }) }); if (typeof modalPart !== 'undefined' && modalPart && modalPart.id === pid) { modalPart.lang = lang; modalPart.langEff = lang; } toast(rt('cand_lang_saved').replace('{l}', lang.toUpperCase()) + (d.updated ? ' · ' + rt('cand_lang_upd').replace('{n}', d.updated) : '')); } catch (e) { toast(e.message); } };
 window.setStageFromCard = async (pid, stage) => { try { await api('/api/participants/' + pid, { method: 'PUT', body: JSON.stringify({ stage }) }); if (typeof modalPart !== 'undefined' && modalPart && modalPart.id === pid) modalPart.stage = stage; const rp = state.participants.find(p => p.id === pid); if (rp) rp.stage = stage; toast(t('pm_stage') + ': ' + stage); } catch (e) { toast(e.message); } };
 
 const AV_COLORS = ['#3d6cd1', '#2a4fa0', '#1f9d6b', '#e8553b', '#23306a', '#4e79da'];
@@ -464,6 +465,7 @@ const RI18N = {
     vp_ai_first: 'Звонок ИИ: первый контакт', vp_ai_afterResult: 'Звонок ИИ после «Резалта»', vp_ai_afterTools: 'Звонок ИИ после «Тулса»', vp_ai_motivation: 'Оценка мотивации в звонке с ИИ',
     vp_ai_references: 'Получение референсов с помощью ИИ', vp_ai_references_hint: 'ИИ сам звонит руководителям из «Резалта» и собирает справку',
     wfai_off: 'Выключен', wfai_calling: 'Звонит…', wfai_sched: 'Звонок запланирован', wfai_done: 'Разговор состоялся', wfai_missed: 'Не дозвонились', wf_sent_st: 'Отправлен',
+    wfai_sched_at: 'Запланирован на {t}', wfai_call_now: 'Позвонить сейчас', wfai_forcing: 'Запускаем звонок…', wfai_forced: 'Звонок запускается',
     req_prod_what: 'Что это?', req_prod_check: 'Проверить формулировку', req_prod_checking: 'ИИ проверяет формулировку…', req_prod_sugg: 'Как можно сформулировать',
     refai_btn: 'Звонок ИИ', refai_calling: 'ИИ звонит…', refai_hint: 'ИИ позвонит руководителю и соберёт референс', refai_started: 'ИИ звонит руководителю — справка появится после разговора', refai_done: 'Референс собран ИИ', refai_err: 'Не удалось запустить ИИ-звонок',
     aicalls_btn: 'Звонки ИИ', aicalls_title: 'Звонки ИИ', aicalls_refresh: 'Обновить', aicalls_tab_active: 'Звонки', aicalls_tab_history: 'История',
@@ -509,7 +511,7 @@ const RI18N = {
     wf_optional_h: 'Дополнительные оценки', wf_send_opt: 'Отправить тест',
     cand_title: 'Кандидаты', cand_search: 'Поиск по имени, email, телефону…', cand_empty: 'Кандидатов пока нет. Они появятся здесь после откликов на объявления.',
     cand_add: 'Добавить кандидата',
-    cand_import_cv: 'Импорт CV', cand_cv_parsing: 'ИИ читает резюме…', cand_cv_done: 'Импортировано: {n}', cand_cv_fail: 'Не распознано: {n}', cand_cv_none: 'Не удалось распознать ни одного файла', cand_cv_hint: 'PDF или фото резюме — ИИ распознает и создаст карточки',
+    cand_lang: 'Язык кандидата (тесты, письма, SMS)', cand_lang_saved: 'Язык кандидата: {l}', cand_lang_upd: 'обновлено неначатых тестов: {n}', cand_schedule: 'Собеседование', cand_schedule_t: 'Назначить собеседование', cand_import_cv: 'Импорт CV', cand_cv_parsing: 'ИИ читает резюме…', cand_cv_done: 'Импортировано: {n}', cand_cv_fail: 'Не распознано: {n}', cand_cv_none: 'Не удалось распознать ни одного файла', cand_cv_hint: 'PDF или фото резюме — ИИ распознает и создаст карточки',
     kn_pass_lbl: 'порог прохождения',
     cand_col_name: 'Кандидат', cand_col_vac: 'Вакансия', cand_col_stage: 'Этап', cand_col_tests: 'Тестов пройдено', cand_col_date: 'Добавлен',
     cand_all_vac: 'Все вакансии', cand_info: 'Данные кандидата', pipe_now: 'Сейчас здесь',
@@ -586,6 +588,7 @@ const RI18N = {
     vp_ai_first: 'Telefon AI: pierwszy kontakt', vp_ai_afterResult: 'Telefon AI po „Result”', vp_ai_afterTools: 'Telefon AI po „Tools”', vp_ai_motivation: 'Ocena motywacji w rozmowie z AI',
     vp_ai_references: 'Zbieranie referencji przez AI', vp_ai_references_hint: 'AI samo dzwoni do przełożonych z „Result” i zbiera referencję',
     wfai_off: 'Wyłączony', wfai_calling: 'Dzwoni…', wfai_sched: 'Telefon zaplanowany', wfai_done: 'Rozmowa odbyta', wfai_missed: 'Nie dodzwoniono się', wf_sent_st: 'Wysłany',
+    wfai_sched_at: 'Zaplanowany na {t}', wfai_call_now: 'Zadzwoń teraz', wfai_forcing: 'Uruchamiamy połączenie…', wfai_forced: 'Połączenie się rozpoczyna',
     req_prod_what: 'Co to jest?', req_prod_check: 'Sprawdź sformułowanie', req_prod_checking: 'AI sprawdza sformułowanie…', req_prod_sugg: 'Jak można sformułować',
     refai_btn: 'Telefon AI', refai_calling: 'AI dzwoni…', refai_hint: 'AI zadzwoni do przełożonego i zbierze referencję', refai_started: 'AI dzwoni do przełożonego — referencja pojawi się po rozmowie', refai_done: 'Referencja zebrana przez AI', refai_err: 'Nie udało się uruchomić telefonu AI',
     aicalls_btn: 'Rozmowy AI', aicalls_title: 'Rozmowy AI', aicalls_refresh: 'Odśwież', aicalls_tab_active: 'Rozmowy', aicalls_tab_history: 'Historia',
@@ -631,7 +634,7 @@ const RI18N = {
     wf_optional_h: 'Dodatkowe oceny', wf_send_opt: 'Wyślij test',
     cand_title: 'Kandydaci', cand_search: 'Szukaj po imieniu, e-mailu, telefonie…', cand_empty: 'Brak kandydatów. Pojawią się tu po zgłoszeniach z ogłoszeń.',
     cand_add: 'Dodaj kandydata',
-    cand_import_cv: 'Import CV', cand_cv_parsing: 'AI czyta CV…', cand_cv_done: 'Zaimportowano: {n}', cand_cv_fail: 'Nierozpoznane: {n}', cand_cv_none: 'Nie udało się rozpoznać żadnego pliku', cand_cv_hint: 'PDF lub zdjęcie CV — AI rozpozna i utworzy karty',
+    cand_lang: 'Język kandydata (testy, e-maile, SMS)', cand_lang_saved: 'Język kandydata: {l}', cand_lang_upd: 'zaktualizowano nierozpoczęte testy: {n}', cand_schedule: 'Rozmowa', cand_schedule_t: 'Zaplanuj rozmowę', cand_import_cv: 'Import CV', cand_cv_parsing: 'AI czyta CV…', cand_cv_done: 'Zaimportowano: {n}', cand_cv_fail: 'Nierozpoznane: {n}', cand_cv_none: 'Nie udało się rozpoznać żadnego pliku', cand_cv_hint: 'PDF lub zdjęcie CV — AI rozpozna i utworzy karty',
     kn_pass_lbl: 'próg zaliczenia',
     cand_col_name: 'Kandydat', cand_col_vac: 'Wakat', cand_col_stage: 'Etap', cand_col_tests: 'Testy zaliczone', cand_col_date: 'Dodano',
     cand_all_vac: 'Wszystkie wakaty', cand_info: 'Dane kandydata', pipe_now: 'Teraz tutaj',
@@ -708,6 +711,7 @@ const RI18N = {
     vp_ai_first: 'AI call: first contact', vp_ai_afterResult: 'AI call after “Result”', vp_ai_afterTools: 'AI call after “Tools”', vp_ai_motivation: 'Motivation assessed in an AI call',
     vp_ai_references: 'Collect references with AI', vp_ai_references_hint: 'AI calls the managers from “Result” itself and gathers the reference',
     wfai_off: 'Off', wfai_calling: 'Calling…', wfai_sched: 'Call scheduled', wfai_done: 'Call completed', wfai_missed: 'No answer', wf_sent_st: 'Sent',
+    wfai_sched_at: 'Scheduled for {t}', wfai_call_now: 'Call now', wfai_forcing: 'Starting the call…', wfai_forced: 'Call is starting',
     req_prod_what: 'What is this?', req_prod_check: 'Check the wording', req_prod_checking: 'AI is checking the wording…', req_prod_sugg: 'Suggested wording',
     refai_btn: 'AI call', refai_calling: 'AI is calling…', refai_hint: 'AI will call the manager and collect the reference', refai_started: 'AI is calling the manager — the reference will appear after the call', refai_done: 'Reference collected by AI', refai_err: 'Could not start the AI call',
     aicalls_btn: 'AI calls', aicalls_title: 'AI calls', aicalls_refresh: 'Refresh', aicalls_tab_active: 'Calls', aicalls_tab_history: 'History',
@@ -753,7 +757,7 @@ const RI18N = {
     wf_optional_h: 'Additional assessments', wf_send_opt: 'Send test',
     cand_title: 'Candidates', cand_search: 'Search by name, email, phone…', cand_empty: 'No candidates yet. They will appear here after applying to job ads.',
     cand_add: 'Add candidate',
-    cand_import_cv: 'Import CV', cand_cv_parsing: 'AI is reading the CV…', cand_cv_done: 'Imported: {n}', cand_cv_fail: 'Not recognized: {n}', cand_cv_none: 'Could not recognize any file', cand_cv_hint: 'PDF or a photo of a CV — AI will parse it and create cards',
+    cand_lang: 'Candidate language (tests, emails, SMS)', cand_lang_saved: 'Candidate language: {l}', cand_lang_upd: 'unstarted tests updated: {n}', cand_schedule: 'Interview', cand_schedule_t: 'Schedule an interview', cand_import_cv: 'Import CV', cand_cv_parsing: 'AI is reading the CV…', cand_cv_done: 'Imported: {n}', cand_cv_fail: 'Not recognized: {n}', cand_cv_none: 'Could not recognize any file', cand_cv_hint: 'PDF or a photo of a CV — AI will parse it and create cards',
     kn_pass_lbl: 'pass threshold',
     cand_col_name: 'Candidate', cand_col_vac: 'Vacancy', cand_col_stage: 'Stage', cand_col_tests: 'Tests passed', cand_col_date: 'Added',
     cand_all_vac: 'All vacancies', cand_info: 'Candidate details', pipe_now: 'Here now',
@@ -1371,12 +1375,12 @@ async function openAiCallCfgModal(id) {
     <div class="row" style="gap:10px;align-items:center"><input class="field" id="acf-from" type="time" value="${esc(c.hoursFrom || '10:00')}" style="width:130px"><span class="muted">—</span><input class="field" id="acf-to" type="time" value="${esc(c.hoursTo || '19:00')}" style="width:130px"></div>
     <label class="db-lb">${rt('aicfg_days')}</label>
     <div class="aicfg-days" id="acf-days">${chips}</div>
-    <div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px">
-      <div style="flex:1;min-width:150px"><label class="db-lb">${rt('aicfg_maxdur')}</label>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:6px;align-items:start">
+      <div style="display:flex;flex-direction:column"><label class="db-lb" style="flex:1">${rt('aicfg_maxdur')}</label>
         <input class="field" id="acf-maxdur" type="number" min="1" max="30" value="${c.maxDurationMin || 10}"><div class="aicfg-hint">${rt('aicfg_maxdur_hint')}</div></div>
-      <div style="flex:1;min-width:150px"><label class="db-lb">${rt('aicfg_retry_after')}</label>
+      <div style="display:flex;flex-direction:column"><label class="db-lb" style="flex:1">${rt('aicfg_retry_after')}</label>
         <input class="field" id="acf-retryafter" type="number" min="5" max="1440" value="${c.retryAfterMin || 60}"><div class="aicfg-hint">${rt('aicfg_retry_after_hint')}</div></div>
-      <div style="flex:1;min-width:150px"><label class="db-lb">${rt('aicfg_retry_count')}</label>
+      <div style="display:flex;flex-direction:column"><label class="db-lb" style="flex:1">${rt('aicfg_retry_count')}</label>
         <input class="field" id="acf-retrycount" type="number" min="1" max="10" value="${c.retryCount || 3}"><div class="aicfg-hint">${rt('aicfg_retry_count_hint')}</div></div>
     </div>
     <label class="db-lb">${rt('aicfg_offhours')}</label>
@@ -2894,6 +2898,9 @@ function renderCandidatePage() {
   const nm = ((p.name || '') + ' ' + (p.surname || '')).trim() || p.email;
   // Этап кандидата — интерактивный выпадающий список (перенесён сюда со страниц результатов тестов).
   const stageSel = p.id ? `<select class="stage-select no-print" aria-label="${t('pm_stage')}" title="${t('pm_stage')}" onchange="setStageFromCard('${p.id}', this.value)">${stageOptions(p.stage)}</select>` : '';
+  // Язык кандидата: на нём уходят тесты, письма и SMS; смена переводит ещё не начатые тесты
+  const curLang = ['ru', 'pl', 'en'].includes(p.lang) ? p.lang : (p.langEff || 'ru');
+  const langSel = p.id ? `<select class="stage-select lang-select no-print" aria-label="${rt('cand_lang')}" title="${rt('cand_lang')}" onchange="setCandLang('${p.id}', this.value)">${['ru', 'pl', 'en'].map(l => `<option value="${l}" ${l === curLang ? 'selected' : ''}>🌐 ${l.toUpperCase()}</option>`).join('')}</select>` : '';
   const cvBtn = p.cv
     ? `<a class="btn ghost sm ic-btn cv-btn" href="${esc(p.cv.url)}" target="_blank" download="${esc(p.cv.name)}">${_svg('<path d="M14 3v5h5M8 13h8M8 17h5M9 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-5-5H9z"/>')}<span>${t('pm_cv')}</span></a>`
     : `<span class="cv-none">${t('pm_cv')}: —</span>`;
@@ -2905,7 +2912,7 @@ function renderCandidatePage() {
       <span class="avatar" style="width:52px;height:52px;border-radius:15px;font-size:19px;background:${avColor(nm)}">${esc(initials(nm, p.email))}</span>
       <div style="flex:1;min-width:0"><h1 style="margin:0;font-size:25px">${esc(nm)}</h1>
         <div class="muted" style="font-size:13.5px">${esc(p.email || p.tel || '')}${p.vacancyName ? ' · ' + (p.vacancyId ? `<a href="#" class="rep-vac-link" onclick="openVacancyPage('${esc(p.vacancyId)}');return false"><b>${esc(p.vacancyName)}</b></a>` : esc(p.vacancyName)) : ''}</div></div>
-      ${stageSel}<button class="btn ghost sm ic-btn no-print" id="cand-aicalls" title="${rt('aicalls_btn')}">${ICON_PHONE}<span>${rt('aicalls_btn')}</span></button><button class="btn ghost sm ic-btn no-print" id="cand-schedule" title="Назначить собеседование">${_svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/>')}<span>Собеседование</span></button>${cvImp}${cvBtn}</div>
+      ${stageSel}${langSel}<button class="btn ghost sm ic-btn no-print" id="cand-aicalls" title="${rt('aicalls_btn')}">${ICON_PHONE}<span>${rt('aicalls_btn')}</span></button><button class="btn ghost sm ic-btn no-print" id="cand-schedule" title="${rt('cand_schedule_t')}">${_svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/>')}<span>${rt('cand_schedule')}</span></button>${cvImp}${cvBtn}</div>
     ${wf ? `<div class="card cand-pipe-card reveal d1" style="margin-top:14px">${candidatePipeline(wf)}</div>` : ''}
     <div class="cand-grid reveal d2" style="margin-top:14px">
       <div class="card"><div class="cfg-h">${rt('cand_info')}</div>
@@ -2965,12 +2972,12 @@ async function openAiCallsModal(pid) {
   loadAiCalls(pid);
 }
 async function loadAiCalls(pid) {
-  try { window.__aicData = await api('/api/participants/' + pid + '/ai-calls'); renderAiCalls(); }
+  try { window.__aicData = await api('/api/participants/' + pid + '/ai-calls?lang=' + LANG); renderAiCalls(); }
   catch (e) { const b = $('#aic-body'); if (b) b.innerHTML = `<p class="muted" style="padding:16px">${esc(e.message)}</p>`; }
 }
 async function refreshAiCalls(pid) {
   const r = $('#aic-refresh'); if (r) { r.disabled = true; r.innerHTML = '<span class="db-spin"></span>'; }
-  try { window.__aicData = await api('/api/participants/' + pid + '/ai-calls/refresh', { method: 'POST' }); renderAiCalls(); refreshCandidateCard(); }
+  try { window.__aicData = await api('/api/participants/' + pid + '/ai-calls/refresh?lang=' + LANG, { method: 'POST' }); renderAiCalls(); refreshCandidateCard(); }
   catch (e) { toast(e.message); }
   if (r) { r.disabled = false; r.textContent = rt('aicalls_refresh'); }
 }
@@ -2979,8 +2986,17 @@ function renderAiCalls() {
   const d = window.__aicData || { calls: [] };
   $$('.aic-tab').forEach(b => { b.classList.toggle('on', b.dataset.aictab === window.__aicTab); b.onclick = () => { window.__aicTab = b.dataset.aictab; renderAiCalls(); }; });
   const list = (d.calls || []).filter(c => window.__aicTab === 'active' ? aicIsActive(c) : !aicIsActive(c));
-  if (!list.length) { body.innerHTML = `<p class="muted" style="padding:22px;text-align:center">${rt(window.__aicTab === 'active' ? 'aicalls_no_active' : 'aicalls_no_history')}</p>`; return; }
-  body.innerHTML = list.map(aicCard).join('');
+  // Запланированные планировщиком, но ещё не размещённые звонки — тоже «активные»
+  const queued = window.__aicTab === 'active' ? (d.queue || []) : [];
+  if (!list.length && !queued.length) { body.innerHTML = `<p class="muted" style="padding:22px;text-align:center">${rt(window.__aicTab === 'active' ? 'aicalls_no_active' : 'aicalls_no_history')}</p>`; return; }
+  const qCards = queued.map(qi => {
+    const when = qi.nextAt ? rt('wfai_sched_at').replace('{t}', new Date(qi.nextAt).toLocaleString(undefined, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : '';
+    return `<div class="aic-card">
+      <div class="aic-card-h"><b>${esc(qi.title)}</b><span class="cstep-st sent">${rt('wfai_sched')}</span></div>
+      <div class="aic-when">${esc(when)}${qi.attempts ? ' · ' + rt('aicalls_attempt') + ' ' + (qi.attempts + 1) : ''}</div>
+      ${qi.reason ? `<div class="aic-cut">${esc(qi.reason)}</div>` : ''}</div>`;
+  }).join('');
+  body.innerHTML = qCards + list.map(aicCard).join('');
   // Раскрытие транскриптов
   $$('[data-aictr]').forEach(b => b.onclick = () => { const el = $('#' + b.dataset.aictr); if (el) { el.classList.toggle('open'); b.classList.toggle('on'); } });
 }
@@ -3022,18 +3038,26 @@ function candidateStepsPanel(wf) {
   const A = wf.aiSteps || {};
   const aiRowCard = (kind) => {
     const a = A[kind]; if (!a) return '';
+    // Тултип на «Запланирован»: когда именно позвонит планировщик (+ причина переноса/сбоя, если была)
+    const schedTip = [
+      a.nextAt ? rt('wfai_sched_at').replace('{t}', new Date(a.nextAt).toLocaleString(undefined, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : '',
+      a.qReason || '',
+    ].filter(Boolean).join(' · ');
     const st = !a.on ? `<span class="cstep-st">${rt('wfai_off')}</span>`
       : a.status === 'done' ? `<span class="cstep-st done">${rt('wfai_done')}</span>`
       : a.status === 'calling' ? `<span class="cstep-st sent"><span class="db-spin"></span> ${rt('wfai_calling')}</span>`
-      : a.status === 'scheduled' ? `<span class="cstep-st sent">${rt('wfai_sched')}</span>`
+      : a.status === 'scheduled' ? `<span class="cstep-st sent"${schedTip ? ` title="${esc(schedTip)}"` : ''}>${rt('wfai_sched')}</span>`
       : a.status === 'missed' ? `<span class="cstep-st no">${rt('wfai_missed')}</span>`
       : `<span class="cstep-st">${rt('wf_pending')}</span>`;
     const seeBtn = (a.status === 'done' || a.status === 'missed' || a.status === 'calling')
       ? `<button class="btn ghost xs" data-caicalls="1" title="${rt('aicalls_btn')}">${ICON_PHONE}</button>` : '';
+    // «Позвонить сейчас» — только когда очередь дошла до шага (ready) и звонок не идёт/не состоялся
+    const forceBtn = (a.on && a.ready && ['none', 'scheduled', 'missed'].includes(a.status))
+      ? `<button class="btn ghost xs" data-caiforce="${kind}" title="${rt('wfai_call_now')}">${ICON_BOLT}</button>` : '';
     return `<div class="cstep ${a.on ? '' : 'skip'} ${a.status === 'done' ? 'ok' : ''}"><div class="cstep-row">
       <span class="cstep-ic" style="background:#eef2ff;color:#4e5ed3">${ICON_PHONE}</span>
       <div class="cstep-main"><b>${AI_IC} ${rt('vp_ai_' + kind)}</b>${a.summary ? `<span class="cstep-ai">${esc(a.summary)}</span>` : ''}</div>
-      ${st}<div class="cstep-act" style="display:flex;gap:5px;align-items:center">${seeBtn}<span class="switch ${a.on ? 'on' : ''}" data-caitog="${kind}" role="switch" tabindex="0" aria-checked="${a.on}"><i></i></span></div></div></div>`;
+      ${st}<div class="cstep-act" style="display:flex;gap:5px;align-items:center">${forceBtn}${seeBtn}<span class="switch ${a.on ? 'on' : ''}" data-caitog="${kind}" role="switch" tabindex="0" aria-checked="${a.on}"><i></i></span></div></div></div>`;
   };
   const mkRow = (s) => {
     const isTest = s.kind === 'test' || s.kind === 'knowledge' || !s.kind; // optional-оценки приходят без kind
@@ -3178,6 +3202,30 @@ function wireCandidateSteps() {
     el.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tog(); } };
   });
   $$('[data-caicalls]').forEach(b => b.onclick = () => openAiCallsModal(modalPart.id));
+  // Пока идёт ИИ-звонок — подтягиваем статус фоном (финализирует cron-тик, до ~2 мин),
+  // обновляя ТОЛЬКО панель этапов: форма кандидата с несохранёнными правками не трогается.
+  if (window.__aiStepsPoll) { clearInterval(window.__aiStepsPoll); window.__aiStepsPoll = null; }
+  const callingNow = Object.values((modalWf && modalWf.aiSteps) || {}).some(a => a && a.status === 'calling');
+  if (callingNow && modalPart) {
+    const pid = modalPart.id;
+    window.__aiStepsPoll = setInterval(async () => {
+      const host = $('#cand-steps');
+      if (!host || !modalPart || modalPart.id !== pid) { clearInterval(window.__aiStepsPoll); window.__aiStepsPoll = null; return; }
+      try {
+        const wf2 = await api('/api/participants/' + pid + '/workflow?lang=' + LANG);
+        modalWf = wf2;
+        host.innerHTML = candidateStepsPanel(wf2);
+        wireCandidateSteps(); // пересоздаст поллинг, если звонок ещё идёт; иначе он остановится
+      } catch (_) {}
+    }, 15000);
+  }
+  // «Позвонить сейчас» — принудительный запуск ИИ-звонка шага, минуя рабочее окно планировщика
+  $$('[data-caiforce]').forEach(b => b.onclick = async () => {
+    b.disabled = true; toast(rt('wfai_forcing'));
+    try { await api('/api/participants/' + modalPart.id + '/ai-call-now', { method: 'POST', body: JSON.stringify({ kind: b.dataset.caiforce }) }); toast(rt('wfai_forced')); }
+    catch (e) { toast(e.message); b.disabled = false; }
+    refreshCandidateCard();
+  });
   // Живой таймер «Проходит · время с начала теста»
   if (window.__tstartInt) { clearInterval(window.__tstartInt); window.__tstartInt = null; }
   const ticks = $$('[data-tstart]');
@@ -3787,7 +3835,8 @@ async function openDecodeChat(testId) {
 }
 function renderChat(history) {
   const el = $('#dc-msgs'); if (!el) return;
-  el.innerHTML = history.length ? history.map(m => `<div class="dc-msg ${m.role}"><div class="dc-bubble">${mdLite(m.content)}</div></div>`).join('')
+  // Ответы ИИ — полноценный markdown (заголовки, таблицы, списки); вопросы пользователя — как простой текст
+  el.innerHTML = history.length ? history.map(m => `<div class="dc-msg ${m.role}"><div class="dc-bubble">${m.role === 'assistant' ? mdToHtml(m.content || '') : mdLite(m.content)}</div></div>`).join('')
     : '<div class="muted" style="text-align:center;padding:26px 10px">Задайте любой вопрос по этому кандидату — ИИ уже знает результаты его теста и вакансию.</div>';
   el.scrollTop = el.scrollHeight;
 }
@@ -3800,7 +3849,7 @@ async function sendDecodeChat(testId) {
   el.scrollTop = el.scrollHeight; q.value = '';
   try {
     const r = await api('/api/decode/' + testId + '/chat', { method: 'POST', body: JSON.stringify({ message: msg, lang: LANG }) });
-    const w = $('#dc-wait'); if (w) w.outerHTML = `<div class="dc-msg assistant"><div class="dc-bubble">${mdLite(r.answer || '')}</div></div>`;
+    const w = $('#dc-wait'); if (w) w.outerHTML = `<div class="dc-msg assistant"><div class="dc-bubble">${mdToHtml(r.answer || '')}</div></div>`;
   } catch (e) { const w = $('#dc-wait'); if (w) w.outerHTML = `<div class="dc-msg assistant"><div class="dc-bubble db-warn">${esc((e && e.message) || 'Ошибка')}</div></div>`; }
   const el2 = $('#dc-msgs'); if (el2) el2.scrollTop = el2.scrollHeight;
   chatBusy = false; if (send) { send.disabled = false; send.textContent = 'Спросить'; }
@@ -4618,11 +4667,24 @@ function fmtTestsAmt(delta) {
 }
 function ledgerRow(e) {
   const credit = e.delta > 0; const detail = ledgerDetail(e);
+  // Покупка с выставленной Stripe-фактурой — кнопка скачивания PDF
+  const inv = e.invoice && e.purchaseId
+    ? `<button class="ledg-inv" onclick="dlInvoice('${esc(e.purchaseId)}', this)" title="${t('bal_invoice')}">⤓ ${t('bal_invoice')}</button>` : '';
   return `<div class="ledg-row"><span class="ledg-ic ${credit ? 'credit' : 'debit'}">${credit ? '↑' : '↓'}</span>
-    <div class="ledg-main"><div class="ledg-t">${esc(ledgerTitle(e))}</div>${detail ? `<div class="ledg-sub">${detail}</div>` : ''}</div>
+    <div class="ledg-main"><div class="ledg-t">${esc(ledgerTitle(e))}</div>${detail ? `<div class="ledg-sub">${detail}</div>` : ''}${inv}</div>
     <div class="ledg-amt ${credit ? 'credit' : 'debit'}">${fmtTestsAmt(e.delta)}</div>
     <div class="ledg-date">${fmtDate(e.createdAt)}</div></div>`;
 }
+// Скачивание фактуры Stripe: тянем ссылку на PDF и открываем в новой вкладке
+async function dlInvoice(purchaseId, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const d = await api('/api/purchases/' + purchaseId + '/invoice');
+    if (d.url) window.open(d.url, '_blank'); else toast(t('bal_invoice_wait'));
+  } catch (e) { toast(e.message); }
+  if (btn) btn.disabled = false;
+}
+window.dlInvoice = dlInvoice;
 async function renderBalance() {
   const [b, plansD, histD] = await Promise.all([api('/api/balance'), api('/api/plans'), api('/api/balance/history').catch(() => ({ log: [] }))]);
   state.user = b.balance; const bal = b.balance;
@@ -4642,7 +4704,7 @@ async function renderBalance() {
 async function buyPlan(planId, btn) {
   const orig = btn.textContent; btn.disabled = true; btn.textContent = t('bal_paying');
   try {
-    const d = await api('/api/checkout', { method: 'POST', body: JSON.stringify({ planId }) });
+    const d = await api('/api/checkout', { method: 'POST', body: JSON.stringify({ planId, lang: LANG }) });
     if (d.url) { location.href = d.url; return; }
     state.user = d.balance; toast(t('bal_topped')); renderBalance();
   } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = orig; }

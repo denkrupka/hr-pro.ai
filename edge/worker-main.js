@@ -145,12 +145,13 @@ function balanceExpiresAt(u) { if (!Array.isArray(u.balanceLots)) return null; c
 
 // ── API-роутер ──────────────────────────────────────────────────────────────────
 // Звонок ИИ кандидату на настроенном шаге (edge). Размещает через журнал; part мутируется, вызывающий делает upsert.
-async function aiCallForEdge(env, S, owner, part, vac, kind) {
+async function aiCallForEdge(env, S, owner, part, vac, kind, fopts) {
   try {
     const proc = processOf(vac);
     if (!aiCallEnabled(part, proc, kind) || !part.tel || !vapiConfigured(env)) return false;
     // «Первый контакт» не дублируем: если звонок уже назначен/идёт — считаем поставленным; если уже был — не повторяем.
-    if (kind === 'first') {
+    // При force (кнопка «Позвонить сейчас») дедупликацию по журналу пропускаем — рекрутёр явно просит повторный звонок.
+    if (kind === 'first' && !(fopts && fopts.force)) {
       const wfp = part.workflow || {};
       if ((wfp.callQueue || []).some(it => it.kind === 'first' && !['done', 'failed', 'stopped'].includes(it.status))) return true;
       if ((wfp.aiCallLog || []).some(e => e.kind === 'first')) return false;
@@ -168,7 +169,7 @@ async function aiCallForEdge(env, S, owner, part, vac, kind) {
     const task = aiCallPrompts.candidatePrompt(kind, vars);
     const first = aiCallPrompts.firstMessage('candidate', lang === 'de' ? 'en' : lang, { candidate: nm, company: owner.company || '', agent_name: vars.agent_name });
     // В очередь планировщика: разместит в рабочее окно, при неответе — перезвонит (тик по cron).
-    await callSched.enqueue(env, part, { kind, cfg, opts: { to: part.tel, lang, task, firstMessage: first, vars } });
+    await callSched.enqueue(env, part, { kind, cfg, force: !!(fopts && fopts.force), opts: { to: part.tel, lang, task, firstMessage: first, vars } });
     return true;
   } catch (e) { return false; }
 }
@@ -418,7 +419,7 @@ async function api(req, env, url, exec) {
       const BASE = env.PORTAL_BASE_URL || url.origin;
       const code = (() => { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; const b = new Uint8Array(10); crypto.getRandomValues(b); return Array.from(b, x => a[x % a.length]).join(''); })();
       const test = { id: uid(), participantId: part.id, userId: owner.id, type, status: 'sent', code,
-        lang: (vac && vac.lang) || 'ru', sentAt: new Date().toISOString(), startedAt: null, finishedAt: null,
+        lang: partLangOf(part, [], vac), sentAt: new Date().toISOString(), startedAt: null, finishedAt: null,
         durationSec: null, answers: {}, times: {}, result: null, ratings: {}, overallRate: null, publicShare: false };
       if (type === 'knowledge' && kt) test.knowledge = { ktId: kt.id, name: kt.name, questions: kt.questions, passScore: kt.passScore };
       await S.upsert('tests', { id: test.id, data: test });
@@ -885,8 +886,8 @@ async function api(req, env, url, exec) {
             if (entry.answers && entry.answers.do_not_call === true) cu.salesDoNotCall = true;
             // Фактический язык разговора → запоминаем, чтобы следующий звонок продолжить на нём же.
             { const sl = salesAgent.normSpokenLang(entry.answers && entry.answers.spoken_language); if (sl) cu.salesLang = sl; }
-            // Технический обрыв разговора → немедленный перезвон (1 раз на звонок).
-            if (!entry._redialed && !cu.salesDoNotCall && !cu.blocked
+            // Технический обрыв разговора → немедленный перезвон (1 раз на звонок; оборвавшийся редиал повторно не редиалим — иначе бесконечная цепочка redial→redial).
+            if (!entry._redialed && entry.kind !== 'redial' && !cu.salesDoNotCall && !cu.blocked
               && salesAgent.wasInterrupted({ endedReason, transcript: entry.transcript, durationSec: entry.durationSec, sd: entry.answers })) {
               entry._redialed = true;
               try {
@@ -957,25 +958,15 @@ async function api(req, env, url, exec) {
               }
             } catch (_) {}
           }
-          // Технический обрыв разговора → автоматически перезваниваем (1 раз на звонок; и для входящих тоже)
-          if (!entry._redialed && !['refused', 'do_not_call', 'registered', 'converted'].includes(lead.status)
+          // Технический обрыв разговора → автоматически перезваниваем (1 раз на звонок; и для входящих тоже).
+          // Оборвавшийся редиал НЕ редиалим повторно (иначе цепочка redial→redial без конца);
+          // размещение — через placeSalesLeadCall: там часовой потолок звонков и лимит журнала.
+          if (!entry._redialed && entry.kind !== 'redial' && !['refused', 'do_not_call', 'registered', 'converted'].includes(lead.status)
             && salesAgent.wasInterrupted({ endedReason, transcript: entry.transcript, durationSec: entry.durationSec, sd: entry.answers })) {
             entry._redialed = true;
             try {
-              const pt2 = await settings();
-              const salesPhoneId2 = env.VAPI_SALES_PHONE_ID || pt2.vapiSalesPhoneId || '';
-              if (env.VAPI_API_KEY && salesPhoneId2) {
-                const lg = lead.lang || 'ru';
-                let secret2 = env.VAPI_INBOUND_SECRET || pt2.vapiInboundSecret || '';
-                const assistant2 = salesAgent.buildAssistant({ mode: 'lead', lang: lg, name: lead.name || '', plans: pt2.plans, currency: pt2.currency, inbound: false, elevenKey: env.ELEVENLABS_API_KEY,
-                  toolServerUrl: url.origin + '/api/vapi/sales-inbound', toolSecret: secret2,
-                  leadBlock: salesAgent.leadContext(lead) + '\n\nВАЖНО: ваш предыдущий разговор ТОЛЬКО ЧТО ПРЕРВАЛСЯ по технической причине (связь оборвалась). Ты перезваниваешь. Начни с короткого извинения за обрыв связи и ПРОДОЛЖИ разговор с того места, где остановились (см. итог выше) — не начинай сначала.' });
-                if (secret2) assistant2.server = { url: url.origin + '/api/vapi/sales-inbound', secret: secret2 };
-                const rr = await fetch('https://api.vapi.ai/call', { method: 'POST', headers: { Authorization: 'Bearer ' + env.VAPI_API_KEY, 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ phoneNumberId: salesPhoneId2, customer: { number: salesAgent.toE164(lead.phone) }, assistant: assistant2 }) });
-                const rd = await rr.json().catch(() => ({}));
-                if (rr.ok && rd.id) lead.aiCallLog.push({ callId: rd.id, kind: 'redial', dir: 'out', createdAt: new Date().toISOString(), status: 'calling', lang: lg });
-              }
+              await placeSalesLeadCall(lead, { kind: 'redial',
+                resumePrompt: 'ВАЖНО: ваш предыдущий разговор ТОЛЬКО ЧТО ПРЕРВАЛСЯ по технической причине (связь оборвалась). Ты перезваниваешь. Начни с короткого извинения за обрыв связи и ПРОДОЛЖИ разговор с того места, где остановились (см. итог выше) — не начинай сначала.' });
             } catch (_) {}
           }
           // Планировщик перезвонов/недозвонов (как у Евы): назначить перезвон по просьбе или ретрай при недозвоне.
@@ -1357,6 +1348,7 @@ async function api(req, env, url, exec) {
     const gsAdmin = await settings();
     const res = await handleAdmin(p, m, { S, j, url, body, me, uid, publicUser, hashPassword,
       gs: gsAdmin, saveSettings: (s) => S.upsert('settings', { id: 'portal', data: s }),
+      saveUser: (u) => S.upsert('users', { id: u.id, data: u }),
       testTitleOf, env, makeStripe, signCookie: (v) => signCookie(env, v) });
     if (res) return res;
     return j({ error: 'edge: admin маршрут в разработке', path: p }, 501);
@@ -1397,13 +1389,19 @@ async function api(req, env, url, exec) {
   // Полная история движений баланса: начисления и списания.
   if (p === '/api/balance/history' && m === 'GET') {
     if (!me) return needAuth();
-    const [lr, pr, tr] = await Promise.all([
+    const [lr, pr, tr, pur] = await Promise.all([
       S.select('balance_log', `data->>userId=eq.${me.id}&select=data`).then(r => r.map(x => x.data)).catch(() => []),
       S.select('participants', `user_id=eq.${me.id}&select=data`).then(r => r.map(x => x.data)).catch(() => []),
       S.select('tests', `user_id=eq.${me.id}&select=data`).then(r => r.map(x => x.data)).catch(() => []),
+      S.select('purchases', `user_id=eq.${me.id}&select=data`).then(r => r.map(x => x.data)).catch(() => []),
     ]);
     const out = lr.map(e => {
       const item = { delta: e.delta, kind: e.kind, comment: e.comment || '', createdAt: e.createdAt, balanceAfter: e.balanceAfter };
+      // Покупка через Stripe с выставленной фактурой — клиент может скачать PDF
+      if (e.kind === 'purchase' && e.purchaseId) {
+        const pu = pur.find(x => x.id === e.purchaseId);
+        if (pu && (pu.invoiceId || pu.invoicePdf)) { item.purchaseId = e.purchaseId; item.invoice = true; }
+      }
       if (e.testId) {
         const test = tr.find(t => t.id === e.testId);
         if (test) { item.testType = test.type; const part = pr.find(x => x.id === test.participantId); if (part) { item.candidate = ((part.name || '') + ' ' + (part.surname || '')).trim() || part.email; item.vacancy = part.vacancyName || ''; item.participantId = part.id; item.vacancyId = part.vacancyId || ''; } }
@@ -1520,7 +1518,15 @@ async function api(req, env, url, exec) {
     const vac = x.vacancyId ? await S.one('vacancies', x.vacancyId) : null;
     // Старые импортированные кандидаты: cv записан строкой-URL — нормализуем в {name,url}, иначе скачивание ломается
     const cv = x.cv ? (typeof x.cv === 'string' ? { name: 'CV', url: x.cv } : x.cv) : null;
-    return { ...x, cv, vacancyName: vac ? vac.name : '', tests };
+    return { ...x, cv, vacancyName: vac ? vac.name : '', tests, langEff: partLangOf(x, tr.map(r => r.data), vac) };
+  }
+  // Язык кандидата: выбранный в карточке → язык последнего отправленного теста → язык вакансии → ru
+  function partLangOf(part, tests, vac) {
+    const L = ['ru', 'pl', 'en'];
+    if (part && L.includes(part.lang)) return part.lang;
+    const last = (tests || []).filter(t => L.includes(t.lang)).sort((a, b) => String(b.sentAt || '').localeCompare(String(a.sentAt || '')))[0];
+    if (last) return last.lang;
+    return vac && L.includes(vac.lang) ? vac.lang : 'ru';
   }
 
   // ── SECTIONS CRUD ──
@@ -1621,7 +1627,17 @@ async function api(req, env, url, exec) {
       processed++;
       try { const touched = await callSched.tickParticipant(env, part); if (touched) { await S.upsert('participants', { id: part.id, data: part }); updated++;
           // после завершения реф-звонка — продвинуть автоворонку (следующий тест / решение)
-          try { const ovac = part.vacancyId ? await S.one('vacancies', part.vacancyId) : null; const oown = await S.one('users', part.userId); if (ovac && oown) await runFunnelEdge(part, ovac, oown); } catch (_) {} } }
+          try { const ovac = part.vacancyId ? await S.one('vacancies', part.vacancyId) : null; const oown = await S.one('users', part.userId);
+            if (ovac && oown) await runFunnelEdge(part, ovac, oown);
+            // кандидат отказался в звонке → одно уведомление рекрутёру (кандидат уже переведён в «Отказ»)
+            if (oown && part.workflow && part.workflow._refusalNotify && !part.workflow._refusalNotified) {
+              part.workflow._refusalNotified = true; delete part.workflow._refusalNotify;
+              await S.upsert('participants', { id: part.id, data: part });
+              const rnm = ((part.name || '') + ' ' + (part.surname || '')).trim() || part.email || part.tel || 'кандидат';
+              const rsn = (part.workflow.refusal && part.workflow.refusal.reason) || '';
+              try { await pushNotif(await nenv(), S, oown, 'decision', { title: '🚫 Кандидат отказался в ИИ-звонке: ' + rnm, body: (rsn ? 'Причина: ' + rsn + '\n' : '') + (ovac ? 'Вакансия: ' + ovac.name + '\n' : '') + 'Кандидат переведён в «Отказ».', pid: part.id }); } catch (_) {}
+            }
+          } catch (_) {} } }
       catch (e) { /* пропускаем проблемного кандидата */ }
     }
     // Планировщик перезвонов Софии: лиды с активным расписанием (перезвон по просьбе / ретрай недозвона).
@@ -1673,7 +1689,9 @@ async function api(req, env, url, exec) {
     const part = await S.one('participants', mAiCalls[1]);
     if (!part || part.userId !== me.id) return j({ error: 'Не найдено' }, 404);
     const vac = part.vacancyId ? await S.one('vacancies', part.vacancyId) : null;
-    const clang = (vac && vac.lang) || 'ru';
+    // Язык интерфейса рекрутёра (?lang=) — заголовки, подписи и резюме в нём; фолбэк — язык вакансии
+    const qlang = url.searchParams.get('lang');
+    const clang = ['ru', 'pl', 'en'].includes(qlang) ? qlang : ((vac && vac.lang) || 'ru');
     if (mAiCalls[2] === '/refresh' && m === 'POST') {
       try { await callLog.refreshAll(env, part); await billCandidateCalls(part); await S.upsert('participants', { id: part.id, data: part }); }
       catch (e) { return j({ error: e.message }, 502); }
@@ -1691,7 +1709,9 @@ async function api(req, env, url, exec) {
         if (changed) await S.upsert('participants', { id: part.id, data: part });
       } catch (_) {}
     }
-    return j({ calls: callLog.publicView(part, clang), motivation: (part.workflow && part.workflow.aiMotivation) || null });
+    // Резюме — на язык интерфейса (перевод кэшируется на записи, повторные показы бесплатны)
+    try { if (await callLog.localizeSummaries(env, part, clang)) await S.upsert('participants', { id: part.id, data: part }); } catch (_) {}
+    return j({ calls: callLog.publicView(part, clang), queue: callLog.queueView(part, clang), motivation: (part.workflow && part.workflow.aiMotivation) || null });
   }
   // ИИ-референс: ИИ звонит бывшему руководителю (контакты из «Резалта», вопрос 13)
   let mRefAi = p.match(/^\/api\/participants\/([\w-]+)\/references\/ai-call(?:\/(\d+))?$/);
@@ -2093,6 +2113,23 @@ async function api(req, env, url, exec) {
   }
 
   // ── УПРАВЛЕНИЕ ТЕСТАМИ (по кандидату / по тесту) ──
+  // Язык кандидата (карточка): сохраняем и переводим ещё не начатые тесты — ссылка откроется на новом языке
+  let mPLang = p.match(/^\/api\/participants\/([\w-]+)\/lang$/);
+  if (mPLang && m === 'POST') {
+    if (!me) return needAuth();
+    const part = await S.one('participants', mPLang[1]);
+    if (!part || part.userId !== me.id) return j({ error: 'Кандидат не найден' }, 404);
+    if (!['ru', 'pl', 'en'].includes(body.lang)) return j({ error: 'Неверный язык' }, 400);
+    part.lang = body.lang;
+    await S.upsert('participants', { id: part.id, data: part });
+    let updated = 0;
+    for (const r of await S.select('tests', `participant_id=eq.${part.id}&select=data`)) {
+      const t = r.data;
+      if (t.type === 'knowledge' || t.startedAt || !['sent', 'queued'].includes(t.status) || t.lang === body.lang) continue;
+      t.lang = body.lang; await S.upsert('tests', { id: t.id, data: t }); updated++;
+    }
+    return j({ ok: true, lang: part.lang, updated });
+  }
   let mSendT = p.match(/^\/api\/participants\/([\w-]+)\/send-test$/);
   if (mSendT && m === 'POST') {
     if (!me) return needAuth();
@@ -2103,8 +2140,11 @@ async function api(req, env, url, exec) {
     if (((me.balanceTotal || 0) - (me.balancePending || 0)) < 1) return j({ error: 'Недостаточно тестов на балансе' }, 400);
     const code = shortCode(10);
     const pvac = part.vacancyId ? await S.one('vacancies', part.vacancyId) : null;
+    // Язык: явно переданный → язык кандидата (карточка) → последнего теста → вакансии → ru
+    const sLang = ['ru', 'pl', 'en'].includes(body.lang) ? body.lang
+      : partLangOf(part, (await S.select('tests', `participant_id=eq.${part.id}&select=data`)).map(r => r.data), pvac);
     const test = { id: uid(12), participantId: part.id, userId: me.id, type, status: 'sent', code,
-      lang: pvac ? (pvac.lang || 'ru') : 'ru', sentAt: new Date().toISOString(), startedAt: null, finishedAt: null, durationSec: null,
+      lang: sLang, sentAt: new Date().toISOString(), startedAt: null, finishedAt: null, durationSec: null,
       answers: {}, times: {}, result: null, ratings: {}, overallRate: null, publicShare: false };
     await S.upsert('tests', { id: test.id, data: test });
     me.balancePending = (me.balancePending || 0) + 1;
@@ -2606,6 +2646,68 @@ async function api(req, env, url, exec) {
     } catch (e) { /* письмо о статусе не критично */ }
     return j({ ok: true });
   }
+  // Принудительный запуск ИИ-звонка шага (кнопка «Позвонить сейчас» в карточке): игнорирует рабочее окно.
+  let mCallNow = p.match(/^\/api\/participants\/([\w-]+)\/ai-call-now$/);
+  if (mCallNow && m === 'POST') {
+    if (!me) return needAuth();
+    const part = await S.one('participants', mCallNow[1]);
+    if (!part || part.userId !== me.id) return j({ error: 'Не найдено' }, 404);
+    const kind = String(body.kind || '');
+    if (!AI_CALL_KINDS.includes(kind)) return j({ error: 'Неизвестный шаг звонка' }, 400);
+    if (!vapiConfigured(env)) return j({ error: 'ИИ-звонки не настроены (Vapi)' }, 400);
+    const vac = part.vacancyId ? await S.one('vacancies', part.vacancyId) : null;
+    if (!vac) return j({ error: 'Кандидат не привязан к вакансии' }, 400);
+    if (!aiCallEnabled(part, processOf(vac), kind)) return j({ error: 'Звонок этого шага выключен' }, 400);
+    part.workflow = part.workflow || {};
+    if (kind === 'references') {
+      // Референсы: звоним всем несобранным контактам руководителей (как в воронке, но немедленно)
+      const lang = vac.lang || 'ru';
+      const allTests = (await S.select('tests', `participant_id=eq.${part.id}&select=data`)).map(r => r.data);
+      const wf = buildWorkflow(part, lang, vac, allTests);
+      const refStage = (wf.stages || []).find(s => s.key === 'references');
+      const refs = (refStage && refStage.refs) || [];
+      if (!refs.length) return j({ error: 'Нет контактов руководителей (даёт пройденный «Резалт»)' }, 400);
+      const cand = ((part.name || '') + ' ' + (part.surname || '')).trim() || part.email || 'кандидат';
+      const allV = (await S.select('vacancies', `user_id=eq.${me.id}&select=data`)).map(r => r.data);
+      const cfg = resolveAiCallCfg(allV, me.id, vac);
+      part.workflow.references = part.workflow.references || {}; part.workflow.references.multi = part.workflow.references.multi || {};
+      let started = 0, lastErr = '';
+      for (const rf of refs) {
+        const c = rf && rf.contact; const ri = rf.i != null ? rf.i : refs.indexOf(rf);
+        if (rf.done || (rf.aiStatus === 'calling') || !(c && c.phone)) continue;
+        const iv = buildRefInterview({ candidateName: cand, vacancyName: vac.name, contact: c, lang, company: me.company || '',
+          recruiter: [me.name, me.surname].filter(Boolean).join(' '), agentName: cfg.agentName || '' });
+        const supervisor = [c.name, c.surname].filter(Boolean).join(' ').trim();
+        const vars = { candidate: cand, supervisor, company: me.company || '', language: lang, agent_name: cfg.agentName || aiCallPrompts.agentName(lang) };
+        try {
+          const r = await callLog.startCall(env, part, { kind: 'references', refIndex: ri, to: c.phone, lang, task: iv.systemPrompt,
+            firstMessage: iv.firstMessage, structuredDataSchema: iv.structuredDataSchema, summaryPrompt: iv.summaryPrompt, vars, maxDurationMin: cfg.maxDurationMin });
+          if (r && !r.skipped) { part.workflow.references.multi[ri] = Object.assign({}, part.workflow.references.multi[ri], { aiCall: { callId: r.callId, status: 'calling', startedAt: new Date().toISOString(), entryId: r.entry.id } }); started++; }
+          else if (r && r.skipped) lastErr = r.reason || '';
+        } catch (e) { lastErr = e.message; }
+      }
+      if (!started) return j({ error: 'Не удалось запустить: ' + (lastErr || 'некому звонить (нет телефонов или всё собрано)') }, 400);
+      part.workflow._refsAiStarted = true; part.callsActive = true;
+      await S.upsert('participants', { id: part.id, data: part });
+      return j({ ok: true, started });
+    }
+    if (!part.tel) return j({ error: 'У кандидата нет телефона' }, 400);
+    const q = part.workflow.callQueue || [];
+    const item = q.find(it => it.kind === kind && !['done', 'failed', 'stopped'].includes(it.status));
+    if (item && item.status === 'calling') return j({ error: 'Звонок уже идёт' }, 400);
+    if (item) {
+      // уже запланирован — разместить немедленно
+      const r = await callSched.placeNow(env, part, item);
+      if (r && r.skipped) { await S.upsert('participants', { id: part.id, data: part }); return j({ error: 'Не удалось запустить: ' + (r.reason || 'ошибка размещения') }, 400); }
+    } else {
+      const called = await aiCallForEdge(env, S, me, part, vac, kind, { force: true });
+      if (!called) return j({ error: 'Не удалось запустить звонок' }, 400);
+      const it2 = (part.workflow.callQueue || []).find(x => x.kind === kind && !['done', 'failed', 'stopped'].includes(x.status));
+      if (it2 && it2.status === 'pending' && it2.lastReason) { await S.upsert('participants', { id: part.id, data: part }); return j({ error: 'Не удалось запустить: ' + it2.lastReason }, 400); }
+    }
+    await S.upsert('participants', { id: part.id, data: part });
+    return j({ ok: true });
+  }
   let mGate = p.match(/^\/api\/participants\/([\w-]+)\/gate$/);
   if (mGate && m === 'POST') {
     if (!me) return needAuth();
@@ -2700,7 +2802,7 @@ async function api(req, env, url, exec) {
     const kt = kts.find(k => k.id === body.ktId) || kts[0];
     const code = shortCode(10);
     const test = { id: uid(12), participantId: part.id, userId: me.id, type: 'knowledge', status: 'sent', code,
-      lang: vac ? (vac.lang || 'ru') : 'ru', sentAt: new Date().toISOString(), startedAt: null, finishedAt: null, durationSec: null,
+      lang: partLangOf(part, [], vac), sentAt: new Date().toISOString(), startedAt: null, finishedAt: null, durationSec: null,
       answers: {}, times: {}, result: null, ratings: {}, overallRate: null, publicShare: false,
       knowledge: { ktId: kt.id, name: kt.name, questions: kt.questions, passScore: kt.passScore }, balancePending: true };
     await S.upsert('tests', { id: test.id, data: test });
@@ -3117,6 +3219,7 @@ async function api(req, env, url, exec) {
           comment: '', color: '#FFFFFF', starred: false, createdAt: new Date().toISOString() };
         existing.push(part);
       } else if (vac && !part.vacancyId) part.vacancyId = vac.id;
+      if (reqLang) part.lang = reqLang; // выбранный язык запоминаем у кандидата
       await S.upsert('participants', { id: part.id, data: part });
       // Последовательная отправка: летит только первый тест, остальные — в очередь
       // (следующий уходит автоматически после прохождения предыдущего — см. /submit).
@@ -3495,17 +3598,50 @@ async function api(req, env, url, exec) {
   const activePlans = () => (gsAll.plans || []).filter(x => x.active !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
   const stripeKey = env.STRIPE_SECRET_KEY || (gsAll.stripe && gsAll.stripe.secretKey) || '';
   const stripe = stripeKey ? makeStripe(stripeKey) : null;
-  const creditPurchase = async (user, plan, method, sessionId) => {
+  const creditPurchase = async (user, plan, method, sessionId, invoiceId) => {
     if (sessionId) { const dup = await S.select('purchases', `data->>sessionId=eq.${encodeURIComponent(sessionId)}&select=id`); if (dup.length) return null; }
     _ensureLots(user); // зафиксировать прежний баланс лотом (старые аккаунты) до пополнения
     user.balanceTotal = (user.balanceTotal || 0) + plan.qty;
     addBalanceLot(user, plan.qty, 'purchase');
     const purchase = { id: uid(12), userId: user.id, planId: plan.id, qty: plan.qty, amount: plan.price,
-      method, status: 'paid', sessionId: sessionId || null, createdAt: new Date().toISOString() };
+      method, status: 'paid', sessionId: sessionId || null, invoiceId: invoiceId || null, createdAt: new Date().toISOString() };
     await S.upsert('purchases', { id: purchase.id, data: purchase });
     await S.upsert('users', { id: user.id, data: user });
     await logBalance(user, plan.qty, 'purchase', { purchaseId: purchase.id, comment: `Покупка пакета «${plan.id}» (${method})` });
     return purchase;
+  };
+  // Письмо клиенту после оплаты: фирменный шаблон + кнопка «Скачать фактуру (PDF)» (best-effort)
+  const sendInvoiceMail = async (user, plan, purchase, mailLang) => {
+    try {
+      if (!env.RESEND_API_KEY || !user.email) return;
+      let pdf = purchase.invoicePdf || null;
+      if (!pdf && purchase.invoiceId && stripe) {
+        try {
+          const inv = await stripe.invoices.retrieve(purchase.invoiceId);
+          purchase.invoicePdf = inv.invoice_pdf || null; purchase.invoiceUrl = inv.hosted_invoice_url || null; pdf = purchase.invoicePdf;
+          await S.upsert('purchases', { id: purchase.id, data: purchase });
+        } catch (_) {}
+      }
+      const cur = (gsAll.currency || 'eur').toUpperCase();
+      const M = {
+        ru: { subject: 'Оплата получена — фактура · HR PRO AI', headline: 'Спасибо за оплату!',
+          body: `Пакет «${plan.qty} тестов» зачислен на ваш баланс. Сумма: <b>${plan.price} ${cur}</b>.` + (pdf ? ' Фактура по кнопке ниже, а также всегда доступна в кабинете: Баланс → История.' : ' Фактура будет доступна в кабинете: Баланс → История.'),
+          cta: 'Скачать фактуру (PDF)', cta2: 'Открыть кабинет' },
+        pl: { subject: 'Płatność otrzymana — faktura · HR PRO AI', headline: 'Dziękujemy za płatność!',
+          body: `Pakiet „${plan.qty} testów” został doliczony do Twojego salda. Kwota: <b>${plan.price} ${cur}</b>.` + (pdf ? ' Faktura pod przyciskiem poniżej — jest też zawsze dostępna w panelu: Saldo → Historia.' : ' Faktura będzie dostępna w panelu: Saldo → Historia.'),
+          cta: 'Pobierz fakturę (PDF)', cta2: 'Otwórz panel' },
+        en: { subject: 'Payment received — invoice · HR PRO AI', headline: 'Thank you for your payment!',
+          body: `The "${plan.qty} tests" package has been credited to your balance. Amount: <b>${plan.price} ${cur}</b>.` + (pdf ? ' Your invoice is available via the button below and anytime in your account: Balance → History.' : ' The invoice will be available in your account: Balance → History.'),
+          cta: 'Download invoice (PDF)', cta2: 'Open account' },
+      };
+      const L = M[mailLang] || M.ru;
+      const html = wrapEmailEdge({ lang: ['ru', 'pl', 'en'].includes(mailLang) ? mailLang : 'ru', baseUrl: BASE, subject: L.subject,
+        headline: L.headline, bodyHtml: L.body, ctaUrl: pdf || (BASE + '/app'), ctaLabel: pdf ? L.cta : L.cta2 });
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: env.RESEND_FROM || 'HR PRO AI <info@hr-pro.ai>', to: [user.email], subject: L.subject, html }),
+      });
+    } catch (_) { /* письмо не критично */ }
   };
 
   if (p === '/api/checkout' && m === 'POST') {
@@ -3520,7 +3656,9 @@ async function api(req, env, url, exec) {
           product_data: { name: `${gsAll.portalName || 'HR PRO AI'} — ${plan.qty} тестов` }, unit_amount: plan.price * 100 }, quantity: 1 }],
         customer_email: me.email, client_reference_id: me.id,
         success_url: `${BASE}/app?checkout={CHECKOUT_SESSION_ID}`, cancel_url: `${BASE}/app?checkout=cancel`,
-        metadata: { userId: me.id, planId: plan.id, qty: String(plan.qty) },
+        metadata: { userId: me.id, planId: plan.id, qty: String(plan.qty), lang: ['ru', 'pl', 'en'].includes(body.lang) ? body.lang : 'ru' },
+        // Автовыставление фактуры (invoice) после оплаты — клиент скачивает PDF в кабинете
+        invoice_creation: { enabled: true, invoice_data: { description: `${plan.qty} тестов · пакет «${plan.id}»`, metadata: { userId: me.id, planId: plan.id } } },
         payment_intent_data: { description: `${plan.qty} тестов · пакет «${plan.id}»`, metadata: { userId: me.id, planId: plan.id } },
       }, { idempotencyKey: `co_${me.id}_${plan.id}_${Math.floor(Date.now() / 60000)}` });
       return j({ url: session.url });
@@ -3533,10 +3671,36 @@ async function api(req, env, url, exec) {
       const s = await stripe.checkout.sessions.retrieve(body.sessionId);
       if (s.payment_status !== 'paid') return j({ error: 'Оплата не завершена' }, 400);
       const plan = activePlans().find(x => x.id === s.metadata.planId);
-      if (plan) await creditPurchase(me, plan, 'stripe', body.sessionId);
+      if (plan) {
+        const pu = await creditPurchase(me, plan, 'stripe', body.sessionId, typeof s.invoice === 'string' ? s.invoice : (s.invoice && s.invoice.id));
+        if (pu) await sendInvoiceMail(me, plan, pu, (s.metadata && s.metadata.lang) || 'ru');
+      }
       const fresh = await S.one('users', me.id);
       return j({ balance: publicUser(fresh || me) });
     } catch (e) { return j({ error: e.message }, 500); }
+  }
+  // Фактура покупки: PDF-ссылка Stripe (лениво подтягиваем и кэшируем на записи покупки)
+  let mInv = p.match(/^\/api\/purchases\/([\w-]+)\/invoice$/);
+  if (mInv && m === 'GET') {
+    if (!me) return needAuth();
+    const row = await S.one('purchases', mInv[1]);
+    if (!row || row.userId !== me.id) return j({ error: 'Не найдено' }, 404);
+    if (row.invoicePdf) return j({ url: row.invoicePdf, hosted: row.invoiceUrl || null });
+    if (!stripe) return j({ error: 'Stripe не настроен' }, 400);
+    try {
+      let invId = row.invoiceId;
+      if (!invId && row.sessionId) {
+        const sess = await stripe.checkout.sessions.retrieve(row.sessionId);
+        invId = typeof sess.invoice === 'string' ? sess.invoice : (sess.invoice && sess.invoice.id);
+        if (invId) row.invoiceId = invId;
+      }
+      if (!invId) return j({ error: 'Для этого платежа фактура не выставлялась' }, 404);
+      const inv = await stripe.invoices.retrieve(invId);
+      if (!inv || !inv.invoice_pdf) return j({ error: 'Фактура ещё готовится — попробуйте через минуту' }, 409);
+      row.invoicePdf = inv.invoice_pdf; row.invoiceUrl = inv.hosted_invoice_url || null;
+      await S.upsert('purchases', { id: row.id, data: row });
+      return j({ url: row.invoicePdf, hosted: row.invoiceUrl });
+    } catch (e) { return j({ error: 'Stripe: ' + e.message }, 502); }
   }
   if (isWebhook && m === 'POST') {
     if (!stripe) return j({ error: 'Stripe не настроен' }, 400);
@@ -3550,7 +3714,10 @@ async function api(req, env, url, exec) {
       if (!sess || !sess.metadata || !sess.metadata.userId) return;
       const user = await S.one('users', sess.metadata.userId);
       const plan = activePlans().find(x => x.id === sess.metadata.planId);
-      if (user && plan) await creditPurchase(user, plan, 'stripe', sess.id);
+      if (user && plan) {
+        const pu = await creditPurchase(user, plan, 'stripe', sess.id, typeof sess.invoice === 'string' ? sess.invoice : (sess.invoice && sess.invoice.id));
+        if (pu) await sendInvoiceMail(user, plan, pu, (sess.metadata && sess.metadata.lang) || 'ru');
+      }
     };
     if (event.type === 'checkout.session.completed' && s && s.payment_status === 'paid') await creditFromSession(s);
     else if (event.type === 'checkout.session.async_payment_succeeded') await creditFromSession(s);

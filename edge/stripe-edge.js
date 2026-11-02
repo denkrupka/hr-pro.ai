@@ -44,6 +44,7 @@ function makeStripe(secretKey) {
       },
     },
     balance: { retrieve: () => call('GET', '/balance', null) },
+    invoices: { retrieve: (id) => call('GET', `/invoices/${id}`, null) },
     webhooks: {
       // async-верификация подписи Stripe (t=…,v1=…) через HMAC-SHA256
       async constructEventAsync(payload, sigHeader, secret) {

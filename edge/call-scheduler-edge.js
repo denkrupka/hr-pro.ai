@@ -46,7 +46,7 @@ async function placeItem(env, part, item) {
   return r;
 }
 
-// Поставить звонок в очередь. В рабочее время — разместить сразу. Мутирует part. Возвращает {item, placed}.
+// Поставить звонок в очередь. В рабочее время (или с force) — разместить сразу. Мутирует part. Возвращает {item, placed}.
 export async function enqueue(env, part, spec) {
   const cfg = normalizeCfg(spec.cfg);
   const q = queueOf(part);
@@ -54,10 +54,17 @@ export async function enqueue(env, part, spec) {
   const item = { id: uid(10), kind: spec.kind, refIndex: spec.refIndex != null ? spec.refIndex : null,
     status: 'pending', attempts: 0, callbacks: 0, nextAt: now.toISOString(), opts: spec.opts || {}, cfg, entryId: null, callId: null, createdAt: now.toISOString(), lastReason: null };
   q.push(item);
-  if (isWorkingTime(cfg, now)) { try { await placeItem(env, part, item); } catch (e) { item.lastReason = e.message; } }
+  if (spec.force || isWorkingTime(cfg, now)) { try { await placeItem(env, part, item); } catch (e) { item.lastReason = e.message; } }
   else item.nextAt = nextWorkingSlot(cfg, now).toISOString();
   part.callsActive = true;   // маркер для быстрого отбора в cron-тике (фильтр по JSON, без скана всей таблицы)
   return { item, placed: item.status === 'calling' };
+}
+
+// Принудительно разместить назначенную задачу немедленно (кнопка «Позвонить сейчас»), игнорируя рабочее окно.
+export async function placeNow(env, part, item) {
+  item.nextAt = new Date().toISOString();
+  try { const r = await placeItem(env, part, item); part.callsActive = true; return r; }
+  catch (e) { item.lastReason = e.message; return { skipped: true, reason: e.message }; }
 }
 
 // Тик по одному кандидату: разместить назревшие, обновить активные, перезвон при неответе/по просьбе.
@@ -92,15 +99,30 @@ export async function tickParticipant(env, part) {
         } else if (noAnswer) {
           item.status = 'stopped'; item.lastReason = 'нет ответа после ' + item.attempts + ' попыток';
         } else {
-          // разговор состоялся — не просили ли перезвонить в конкретное время?
-          let cb = null;
-          if ((item.callbacks || 0) < MAX_CALLBACKS && answered) {
-            try { const d = await analyzer.detectCallback(env, last.transcript, now.toISOString(), (item.opts && item.opts.lang) || 'ru'); if (d && d.requested && d.at) { const t = new Date(d.at); if (!isNaN(t) && t > now) cb = t; } } catch (_) {}
+          // разговор состоялся — сначала проверяем, не отказался ли кандидат от вакансии
+          let refusal = null;
+          if (answered && !(part.workflow && part.workflow.decision)) {
+            try { const rf = await analyzer.detectRefusal(env, last.transcript); if (rf && rf.refused) refusal = rf; } catch (_) {}
           }
-          if (cb) {
-            if (item.cfg.offHoursCallback !== 'call' && !isWorkingTime(item.cfg, cb)) cb = nextWorkingSlot(item.cfg, cb);
-            item.status = 'pending'; item.nextAt = cb.toISOString(); item.attempts = 0; item.callbacks = (item.callbacks || 0) + 1; item.lastReason = 'перезвон по просьбе';
-          } else { item.status = 'done'; item.lastReason = reason || 'завершён'; }
+          if (refusal) {
+            // Отказ: воронка стоит, кандидат — в колонку «Отказ», остальные назначенные звонки снимаем
+            item.status = 'done'; item.lastReason = 'кандидат отказался';
+            part.workflow = part.workflow || {};
+            part.workflow.decision = 'rejected'; part.workflow.column = 'rejected';
+            part.workflow.refusal = { kind: item.kind, reason: refusal.reason || '', at: now.toISOString() };
+            part.workflow._refusalNotify = true;   // worker-main отправит уведомление рекрутёру (с дедупом)
+            q.forEach(it2 => { if (it2 !== item && ['pending', 'calling'].includes(it2.status)) { it2.status = 'stopped'; it2.lastReason = 'кандидат отказался от вакансии'; } });
+          } else {
+            // не просили ли перезвонить в конкретное время?
+            let cb = null;
+            if ((item.callbacks || 0) < MAX_CALLBACKS && answered) {
+              try { const d = await analyzer.detectCallback(env, last.transcript, now.toISOString(), (item.opts && item.opts.lang) || 'ru'); if (d && d.requested && d.at) { const t = new Date(d.at); if (!isNaN(t) && t > now) cb = t; } } catch (_) {}
+            }
+            if (cb) {
+              if (item.cfg.offHoursCallback !== 'call' && !isWorkingTime(item.cfg, cb)) cb = nextWorkingSlot(item.cfg, cb);
+              item.status = 'pending'; item.nextAt = cb.toISOString(); item.attempts = 0; item.callbacks = (item.callbacks || 0) + 1; item.lastReason = 'перезвон по просьбе';
+            } else { item.status = 'done'; item.lastReason = reason || 'завершён'; }
+          }
         }
         touched = true;
       }

@@ -4,7 +4,10 @@
 // Три режима: lead (продажа по скрипту), client (поддержка клиента портала по имени).
 
 const AGENT = { ru: 'София', pl: 'Zofia', en: 'Sofia' };
-const VOICE_BY_LANG = { ru: 'YjESejviApN7SHrbfnA2', pl: 'd4Z5Fvjohw3zxGpV8XUV', en: 'EST9Ui6982FZPSi7gCHi' };
+// Только premade-голоса ElevenLabs (Sarah): library-голоса на Free-плане дают 402 → Vapi роняет звонок.
+const VOICE_BY_LANG = { ru: 'EXAVITQu4vr4xnSDxMaL', pl: 'EXAVITQu4vr4xnSDxMaL', en: 'EXAVITQu4vr4xnSDxMaL' };
+// Аварийный выключатель 11labs (при нерабочем ключе в Vapi-credential звонки падают voice-failed при ответе → azure).
+const ELEVEN_OFF = false;
 const END_PHRASES = ['до свидания', 'всего доброго', 'всего хорошего', 'хорошего дня', 'до связи', 'goodbye', 'have a nice day', 'do widzenia', 'wszystkiego dobrego', 'miłego dnia'];
 
 function agentName(lang) { return AGENT[lang] || AGENT.ru; }
@@ -286,7 +289,8 @@ function buildAssistant(opts) {
     firstMessage: fm,
     model: { provider: 'openai', model: 'gpt-4o', messages: [{ role: 'system', content: sys }] },
     transcriber: { provider: 'deepgram', model: 'nova-2', language: trLang },
-    voice: elevenKey ? { provider: '11labs', voiceId: VOICE_BY_LANG[voiceLang] || VOICE_BY_LANG.ru, model: 'eleven_multilingual_v2' }
+    // ВРЕМЕННО azure (ELEVEN_OFF): ключ 11labs в Vapi-credential нерабочий (scoped) → voice-failed при ответе.
+    voice: (elevenKey && !ELEVEN_OFF) ? { provider: '11labs', voiceId: VOICE_BY_LANG[voiceLang] || VOICE_BY_LANG.ru, model: 'eleven_multilingual_v2' }
       : { provider: 'azure', voiceId: voiceLang === 'pl' ? 'pl-PL-AgnieszkaNeural' : voiceLang === 'en' ? 'en-US-JennyNeural' : 'ru-RU-SvetlanaNeural' },
     endCallFunctionEnabled: true,
     endCallPhrases: END_PHRASES,
@@ -441,7 +445,12 @@ function hadRealConversation({ transcript, durationSec }) {
 }
 function wasInterrupted({ endedReason, transcript, durationSec, sd }) {
   const er = String(endedReason || '');
-  if (/pipeline-error|vapifault|provider-closed|worker-shutdown|unknown-error|call\.in-progress\.error|database-error|assistant-not-found/i.test(er)) return true;
+  if (/pipeline-error|vapifault|provider-closed|worker-shutdown|unknown-error|call\.in-progress\.error|database-error|assistant-not-found/i.test(er)) {
+    // «Обрыв на полуслове» — только если разговор реально начался. Мгновенный сбой (0 сек, пустой
+    // транскрипт: сломанный голос, SIP-ошибка) немедленным редиалом упрётся в ту же ошибку и без
+    // лимита превращается в шторм звонков — такое уходит в планировщик как недозвон (пауза + лимит попыток).
+    return String(transcript || '').trim().length >= 20 || (durationSec || 0) >= 10;
+  }
   if (er === 'customer-ended-call') {
     const t = String(transcript || '').trim();
     if (t.length < 100) return false;                       // толком не поговорили — это недозвон/сброс, не обрыв

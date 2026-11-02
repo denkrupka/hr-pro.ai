@@ -153,10 +153,24 @@ async function tick(dbData, save) {
         } else if (noAnswer) {
           item.status = 'stopped'; item.lastReason = 'нет ответа после ' + item.attempts + ' попыток';
         } else {
-          // Разговор состоялся. Не просил ли собеседник перезвонить в конкретное время?
-          const cb = await maybeCallback(item, last, now);
-          if (cb) { item.status = 'pending'; item.nextAt = cb.toISOString(); item.attempts = 0; item.callbacks = (item.callbacks || 0) + 1; }
-          else { item.status = 'done'; item.lastReason = reason || 'завершён'; }
+          // Разговор состоялся. Сначала — не отказался ли кандидат от вакансии?
+          let refusal = null;
+          if (answered && !(p.workflow && p.workflow.decision)) {
+            try { const rf = await analyzer.detectRefusal(last.transcript); if (rf && rf.refused) refusal = rf; } catch (_) {}
+          }
+          if (refusal) {
+            // Отказ: воронка стоит, кандидат — в колонку «Отказ», остальные его назначенные звонки снимаем
+            item.status = 'done'; item.lastReason = 'кандидат отказался';
+            p.workflow = p.workflow || {};
+            p.workflow.decision = 'rejected'; p.workflow.column = 'rejected';
+            p.workflow.refusal = { kind: item.kind, reason: refusal.reason || '', at: now.toISOString() };
+            q.forEach(it2 => { if (it2 !== item && it2.participantId === item.participantId && ['pending', 'calling'].includes(it2.status)) { it2.status = 'stopped'; it2.lastReason = 'кандидат отказался от вакансии'; } });
+          } else {
+            // Не просил ли собеседник перезвонить в конкретное время?
+            const cb = await maybeCallback(item, last, now);
+            if (cb) { item.status = 'pending'; item.nextAt = cb.toISOString(); item.attempts = 0; item.callbacks = (item.callbacks || 0) + 1; }
+            else { item.status = 'done'; item.lastReason = reason || 'завершён'; }
+          }
         }
         touched = true;
       }

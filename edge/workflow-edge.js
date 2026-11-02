@@ -78,32 +78,46 @@ export function aiCallEnabled(p, proc, kind) {
   const wf = (p && p.workflow) || {};
   return !!(proc && proc.aiCalls && proc.aiCalls[kind]) && !(wf.aiCallsOff && wf.aiCallsOff[kind]);
 }
-function aiStepState(p, proc, kind) {
+function aiStepState(p, proc, kind, lang) {
   const wf = (p && p.workflow) || {};
   const entries = (wf.aiCallLog || []).filter(e => e.kind === kind);
   const last = entries[entries.length - 1];
   const answered = e => (e.attempts || []).some(a => String(a.transcript || '').trim().length >= 20);
-  const qActive = (wf.callQueue || []).some(it => it.kind === kind && !['done', 'failed', 'stopped'].includes(it.status));
+  const qItem = (wf.callQueue || []).find(it => it.kind === kind && !['done', 'failed', 'stopped'].includes(it.status));
   let status = 'none';
   if (last) {
     if (last.status === 'done' || last.status === 'failed') status = entries.some(answered) ? 'done' : 'missed';
     else status = 'calling';
   }
-  if (status === 'none' && qActive) status = 'scheduled';
-  if (status === 'missed' && qActive) status = 'scheduled'; // перезвон уже назначен планировщиком
+  if (status === 'none' && qItem) status = 'scheduled';
+  if (status === 'missed' && qItem) status = 'scheduled'; // перезвон уже назначен планировщиком
   return { kind, on: aiCallEnabled(p, proc, kind), status,
-    summary: (last && last.summary) || '', at: (last && (last.doneAt || last.createdAt)) || null };
+    nextAt: (qItem && qItem.status === 'pending' && qItem.nextAt) || null,   // на когда назначен (тултип бейджа)
+    qReason: (qItem && qItem.lastReason) || null,                             // причина переноса/сбоя размещения
+    summary: (last && ((last._sum18n && last._sum18n[lang]) || last.summary)) || '',
+    at: (last && (last.doneAt || last.createdAt)) || null };
 }
 // Карта ИИ-шагов для карточки кандидата: только звонки, включённые в вакансии (и чей родительский шаг активен).
-export function aiStepsOf(p, proc) {
+// tests (опц.) — тесты кандидата: по ним считается ready — дошла ли очередь до шага (для кнопки «Позвонить сейчас»).
+export function aiStepsOf(p, proc, tests, lang) {
   if (!proc) return {};
   const st = proc.stages || {};
   const parentOn = { first: true, afterResult: st.result !== false, references: st.references !== false,
     afterTools: st.tools !== false, motivation: st.motivation !== false };
+  const my = (tests || []).filter(t => t.participantId === p.id);
+  const doneTest = ty => my.some(t => t.type === ty && t.status === 'done');
+  const resultDone = doneTest('result'), toolsDone = doneTest('tools');
+  // Контакты руководителей — из вопроса 13 пройденного «Резалта»
+  const dr = my.filter(t => t.type === 'result' && t.status === 'done').sort((a, b) => (b.sentAt || '').localeCompare(a.sentAt || ''))[0];
+  const rawRefs = dr && dr.answers && (dr.answers['13'] != null ? dr.answers['13'] : dr.answers[13]);
+  const hasRefContacts = Array.isArray(rawRefs) && rawRefs.some(c => c && c.phone);
+  const ready = { first: true, afterResult: resultDone, references: resultDone && hasRefContacts,
+    afterTools: toolsDone, motivation: toolsDone };
   const out = {};
   for (const kind of AI_CALL_KINDS) {
     if (!proc.aiCalls || !proc.aiCalls[kind] || !parentOn[kind]) continue;
-    out[kind] = aiStepState(p, proc, kind);
+    out[kind] = aiStepState(p, proc, kind, lang);
+    out[kind].ready = !!ready[kind];
   }
   return out;
 }
@@ -235,7 +249,7 @@ export function buildWorkflow(p, lang, vac, tests) {
   const resolved = s => s.skipped || s.passed === true || s.passed === false || s.done || s.status === 'done';
   const finalReady = stages.length > 0 && stages.every(resolved) && stages.some(s => !s.skipped && s.analysis);
   const finalAnalysis = (wf && wf.finalAnalysis) || null;
-  return { stages, decision, autoDecision: auto, column, optional, finalReady, finalAnalysis, aiSteps: aiStepsOf(p, proc) };
+  return { stages, decision, autoDecision: auto, column, optional, finalReady, finalAnalysis, aiSteps: aiStepsOf(p, proc, myTests, lang) };
 }
 
 // Сборка канбан-доски вакансии.

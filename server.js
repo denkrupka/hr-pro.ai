@@ -761,7 +761,8 @@ function candTestName(test, lang) {
 }
 function notifyCandidate(user, p, test, vac, link) {
   try {
-    const lang = (vac && vac.lang) || 'ru';
+    // Язык — выбранный при отправке (test.lang); язык вакансии — только запасной вариант.
+    const lang = ['ru', 'pl', 'en'].includes(test && test.lang) ? test.lang : ((vac && vac.lang) || 'ru');
     const name = ((p.name || '') + ' ' + (p.surname || '')).trim() || p.email || p.tel || '';
     const vacName = vac ? vac.name : '';
     const company = user.company || '';
@@ -996,6 +997,19 @@ app.post('/api/tests/send', requireAuth, (req, res) => {
 });
 
 // Отправить ещё один тест существующему кандидату (HR-scanner: несколько тестов на кандидата)
+// Язык кандидата (карточка): сохраняем и переводим ещё не начатые тесты
+app.post('/api/participants/:id/lang', requireAuth, (req, res) => {
+  const data = db();
+  const p = data.participants.find(x => x.id === req.params.id && x.userId === req.user.id);
+  if (!p) return res.status(404).json({ error: 'Кандидат не найден' });
+  const lang = req.body && req.body.lang;
+  if (!['ru', 'pl', 'en'].includes(lang)) return res.status(400).json({ error: 'Неверный язык' });
+  p.lang = lang;
+  let updated = 0;
+  data.tests.forEach(t => { if (t.participantId === p.id && t.type !== 'knowledge' && !t.startedAt && ['sent', 'queued'].includes(t.status) && t.lang !== lang) { t.lang = lang; updated++; } });
+  save();
+  res.json({ ok: true, lang, updated });
+});
 app.post('/api/participants/:id/send-test', requireAuth, (req, res) => {
   const data = db();
   const p = data.participants.find(x => x.id === req.params.id && x.userId === req.user.id);
@@ -1006,8 +1020,13 @@ app.post('/api/participants/:id/send-test', requireAuth, (req, res) => {
   if (available < 1) return res.status(400).json({ error: 'Недостаточно тестов на балансе' });
   const code = shortCode(10);
   const pvac = data.vacancies.find(v => v.id === p.vacancyId && v.userId === req.user.id);
+  // Язык: явно переданный → язык последнего теста кандидата → язык вакансии → ru
+  const prevLang = data.tests.filter(x => x.participantId === p.id && ['ru', 'pl', 'en'].includes(x.lang))
+    .sort((a, b) => String(b.sentAt || '').localeCompare(String(a.sentAt || '')))[0];
+  const bLang = req.body && req.body.lang;
+  const sLang = ['ru', 'pl', 'en'].includes(bLang) ? bLang : ['ru', 'pl', 'en'].includes(p.lang) ? p.lang : (prevLang ? prevLang.lang : (pvac ? (pvac.lang || 'ru') : 'ru'));
   const test = { id: uid(12), participantId: p.id, userId: req.user.id, type, status: 'sent',
-    code, lang: pvac ? (pvac.lang || 'ru') : 'ru', sentAt: nowISO(), startedAt: null, finishedAt: null, durationSec: null,
+    code, lang: sLang, sentAt: nowISO(), startedAt: null, finishedAt: null, durationSec: null,
     answers: {}, times: {}, result: null, ratings: {}, overallRate: null, publicShare: false };
   data.tests.push(test);
   req.user.balancePending += 1;

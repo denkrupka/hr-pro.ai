@@ -293,6 +293,9 @@ tbody tr:hover{background:var(--surface-2);cursor:pointer}
 .ledg-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
 .ledg-link{color:var(--brand);font-weight:600;text-decoration:none}
 .ledg-link:hover{text-decoration:underline;text-underline-offset:2px}
+.ledg-inv{display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:3px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--brand);font-size:12px;font-weight:600;cursor:pointer;width:fit-content}
+.ledg-inv:hover{border-color:var(--brand)}
+.ledg-inv:disabled{opacity:.5;cursor:default}
 .ledg-amt{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;white-space:nowrap}
 .ledg-amt.credit{color:var(--good)}
 .ledg-amt.debit{color:var(--bad)}
@@ -1622,6 +1625,17 @@ code{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surf
 /* страница кандидата */
 .cand-head{display:flex;align-items:center;gap:16px}
 .cand-head .avatar{flex:none}
+/* Мобилка: шапка кандидата переносится (аватар+имя, ниже — этап и кнопки 50/50), форма — в одну колонку */
+@media(max-width:720px){
+  .cand-head{flex-wrap:wrap;gap:10px 12px}
+  .cand-head h1{font-size:19px !important}
+  .cand-head .avatar{width:44px !important;height:44px !important;font-size:16px !important}
+  .cand-head .stage-select{flex:1 1 100%;width:100%}
+  .cand-head .stage-select.lang-select{flex:none;width:auto}
+  .cand-head .ic-btn{flex:1 1 calc(50% - 6px);justify-content:center;white-space:nowrap}
+  .cand-head .cv-none{flex:1 1 100%;text-align:center}
+  .form-grid{grid-template-columns:1fr}
+}
 .cand-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
 @media(max-width:900px){.cand-grid{grid-template-columns:1fr}}
 .cand-grid #cand-steps .csteps{gap:8px}
@@ -1862,8 +1876,22 @@ code{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surf
 .dc-msg.user{justify-content:flex-end}
 .dc-bubble{max-width:82%;padding:11px 14px;border-radius:14px;font-size:13.8px;line-height:1.55}
 .dc-msg.user .dc-bubble{background:linear-gradient(135deg,#8b6cff,#6f97ff);color:#fff;border-bottom-right-radius:4px}
-.dc-msg.assistant .dc-bubble{background:#182142;border:1px solid rgba(255,255,255,.1);color:#e8ecf6;border-bottom-left-radius:4px}
+.dc-msg.assistant .dc-bubble{background:#182142;border:1px solid rgba(255,255,255,.1);color:#e8ecf6;border-bottom-left-radius:4px;max-width:94%;overflow-x:auto}
 .dc-msg.assistant .dc-bubble b{color:#fff}
+/* markdown-ответ ИИ в чате «Узнать о кандидате»: заголовки, таблицы, списки */
+.dc-bubble>:first-child{margin-top:0}
+.dc-bubble>:last-child{margin-bottom:0}
+.dc-bubble h1,.dc-bubble h2{font-size:15.5px;margin:15px 0 8px;color:#fff}
+.dc-bubble h3,.dc-bubble h4{font-size:14px;margin:12px 0 6px;color:#fff}
+.dc-bubble p{margin:7px 0}
+.dc-bubble ul{margin:7px 0;padding-left:20px}
+.dc-bubble li{margin:4px 0}
+.dc-bubble hr{border:0;border-top:1px solid rgba(255,255,255,.14);margin:12px 0}
+.dc-bubble blockquote{margin:8px 0;padding:5px 12px;border-left:3px solid #8b6cff;color:#c9d2ea}
+.dc-bubble code{background:rgba(255,255,255,.09);padding:1px 5px;border-radius:5px;font-size:12.5px}
+.dc-bubble .edu-table{margin:10px 0;font-size:12.8px}
+.dc-bubble .edu-table td{padding:7px 10px}
+.dc-bubble .edu-table tr:first-child td{background:rgba(255,255,255,.06)}
 .dc-input{display:flex;gap:10px;align-items:flex-end}
 .dc-input textarea{flex:1;resize:vertical}
 @media print{.decode-bar{display:none!important}}

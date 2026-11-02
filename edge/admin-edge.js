@@ -32,7 +32,7 @@ const ACTION_LABELS = {
 
 // ctx: { S, j, req, url, body, me, uid, publicUser, hashPassword, gs, saveSettings, testTitleOf, env, makeStripe, signCookie }
 export async function handleAdmin(p, m, ctx) {
-  const { S, j, url, body, me, uid, publicUser, hashPassword, gs, saveSettings, testTitleOf, env } = ctx;
+  const { S, j, url, body, me, uid, publicUser, hashPassword, gs, saveSettings, saveUser, testTitleOf, env } = ctx;
   const q = url.searchParams;
   const allUsers = async () => (await S.select('users', 'select=data')).map(r => r.data);
   const findUser = (users, id) => users.find(u => u.id === id);

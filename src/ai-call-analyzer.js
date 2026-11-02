@@ -112,4 +112,17 @@ callback_at — конкретный БУДУЩИЙ момент. Если ск�
   } catch (_) { return { requested: false, at: null, note: '' }; }
 }
 
-module.exports = { analyzeCompleteness, continuationTask, continuationFirst, extractAnswers, detectCallback, GOALS, MODEL };
+// Отказ кандидата от вакансии (не путать с «неудобно сейчас»/просьбой перезвонить). Возвращает {refused, reason}.
+async function detectRefusal(transcript) {
+  if (!transcript || transcript.trim().length < 20) return { refused: false, reason: '' };
+  const system = `Определи по расшифровке звонка HR-ассистента кандидату, ОТКАЗАЛСЯ ли кандидат от вакансии / продолжения процесса найма (сказал, что не хочет, не интересно, передумал, нашёл другую работу, не та сфера, не устраивают условия, просил больше не звонить по этой вакансии).
+НЕ считай отказом: «неудобно говорить сейчас», просьбу перезвонить позже, сомнения с продолжением разговора, нейтральный или позитивный разговор.
+Верни СТРОГО JSON без пояснений: {"refused": true|false, "reason": "причина отказа кратко, по словам кандидата; пустая строка если не отказался"}.`;
+  try {
+    const out = await callClaude(system, 'Расшифровка разговора:\n\n' + transcript, 250);
+    const j = parseJson(out) || {};
+    return { refused: !!j.refused, reason: j.reason || '' };
+  } catch (_) { return { refused: false, reason: '' }; }
+}
+
+module.exports = { analyzeCompleteness, continuationTask, continuationFirst, extractAnswers, detectCallback, detectRefusal, GOALS, MODEL };

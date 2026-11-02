@@ -8,7 +8,8 @@
 import { buildWorkflow } from './workflow-edge.js';
 import * as aiCallPrompts from '../src/ai-call-prompts.js';
 
-const VOICE_BY_LANG = { ru: 'YjESejviApN7SHrbfnA2', pl: 'd4Z5Fvjohw3zxGpV8XUV', en: 'EST9Ui6982FZPSi7gCHi' };
+// Только premade-голоса ElevenLabs (Sarah): library-голоса на Free-плане дают 402 → Vapi роняет звонок.
+const VOICE_BY_LANG = { ru: 'EXAVITQu4vr4xnSDxMaL', pl: 'EXAVITQu4vr4xnSDxMaL', en: 'EXAVITQu4vr4xnSDxMaL' };
 
 // Локализация имени под язык разговора: латиница в русском разговоре читается по-английски (неверное ударение),
 // поэтому транслитерируем имя в алфавит языка (Denys→Денис). Обратно (кириллица→латиница) для pl/en.

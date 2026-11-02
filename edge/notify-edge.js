@@ -196,7 +196,8 @@ function candTestName(type, lang) {
   return (N[L] && N[L][type]) || type;
 }
 export async function notifyCandidate(env, user, p, test, vac, link, title) {
-  const lang = (vac && vac.lang) || 'ru';
+  // Язык — выбранный при отправке (test.lang); язык вакансии — только запасной вариант.
+  const lang = ['ru', 'pl', 'en'].includes(test && test.lang) ? test.lang : ((vac && vac.lang) || 'ru');
   const name = ((p.name || '') + ' ' + (p.surname || '')).trim() || p.email || p.tel || '';
   const s = user.settings || {};
   const candTitle = candTestName(test.type, lang);

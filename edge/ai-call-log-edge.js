@@ -141,6 +141,26 @@ export async function refreshAll(env, p) {
   return n;
 }
 
+// Резюме звонков на языке интерфейса: переводим Claude'ом один раз и кэшируем в entry._sum18n[lang].
+export async function localizeSummaries(env, p, lang) {
+  let changed = false;
+  for (const e of (p.workflow && p.workflow.aiCallLog) || []) {
+    if (!e.summary || !isFinal(e)) continue;
+    e._sum18n = e._sum18n || {};
+    if (e._sum18n[lang]) continue;
+    try { const t = await analyzer.translate(env, e.summary, lang); if (t) { e._sum18n[lang] = t; changed = true; } } catch (_) {}
+  }
+  return changed;
+}
+
+// Запланированные планировщиком, но ещё не размещённые звонки (для вкладки «Звонки» модалки).
+export function queueView(p, lang) {
+  const q = (p.workflow && p.workflow.callQueue) || [];
+  return q.filter(it => it.status === 'pending')
+    .map(it => ({ id: it.id, kind: it.kind, title: titleOf(it.kind, lang), status: 'scheduled',
+      nextAt: it.nextAt || null, attempts: it.attempts || 0, reason: it.lastReason || '' }));
+}
+
 export function publicView(p, lang) {
   const log = (p.workflow && p.workflow.aiCallLog) || [];
   return log.map(e => {
@@ -157,7 +177,7 @@ export function publicView(p, lang) {
         transcript: a.transcript || '', recordingUrl: a.recordingUrl || null, summary: a.summary || '',
       })),
       analysis: e.analysis ? { complete: !!e.analysis.complete, reason: e.analysis.reason || '', remaining: e.analysis.remaining || [] } : null,
-      summary: e.summary || '', answers, filled: e.filled || 0,
+      summary: (e._sum18n && e._sum18n[lang]) || e.summary || '', answers, filled: e.filled || 0,
     };
   }).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 }
