@@ -128,8 +128,8 @@ function publicUser(u) {
   const s = u.settings || {};
   return { id: u.id, email: u.email, name: u.name, surname: s.surname || '', company: u.company,
     role: u.role === 'admin' ? 'admin' : 'user',
-    balanceTotal: u.balanceTotal, balancePending: u.balancePending,
-    balanceAvailable: (u.balanceTotal || 0) - (u.balancePending || 0), balanceExpiresAt: balanceExpiresAt(u), settings: s,
+    balanceTotal: u.balanceTotal, balancePending: 0, lockedCount: u.lockedCount || 0,
+    balanceAvailable: u.balanceTotal || 0, balanceExpiresAt: balanceExpiresAt(u), settings: s,
     onboarded: u.onboarded === true };
 }
 const uid = (n = 12) => { const b = new Uint8Array(16); crypto.getRandomValues(b);
@@ -415,7 +415,7 @@ async function api(req, env, url, exec) {
   async function autoSendTestEdge(owner, part, vac, type, kt) {
     try {
       if (!owner || owner.blocked === true) return null;
-      if (((owner.balanceTotal || 0) - (owner.balancePending || 0)) < 1) return null;
+      // баланс не бронируется: списание при прохождении (нет баланса → результат закрыт до пополнения)
       const BASE = env.PORTAL_BASE_URL || url.origin;
       const code = (() => { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; const b = new Uint8Array(10); crypto.getRandomValues(b); return Array.from(b, x => a[x % a.length]).join(''); })();
       const test = { id: uid(), participantId: part.id, userId: owner.id, type, status: 'sent', code,
@@ -423,8 +423,6 @@ async function api(req, env, url, exec) {
         durationSec: null, answers: {}, times: {}, result: null, ratings: {}, overallRate: null, publicShare: false };
       if (type === 'knowledge' && kt) test.knowledge = { ktId: kt.id, name: kt.name, questions: kt.questions, passScore: kt.passScore };
       await S.upsert('tests', { id: test.id, data: test });
-      owner.balancePending = (owner.balancePending || 0) + 1;
-      await S.upsert('users', { id: owner.id, data: owner });
       try { await notifyCandidate(env, owner, part, test, vac, `${BASE}/t/${code}`, testTitleOf(type)); } catch (_) {}
       return test;
     } catch (_) { return null; }
@@ -1340,6 +1338,72 @@ async function api(req, env, url, exec) {
   // ── дальше — только для авторизованных ──
   const me = await currentUser(env, req);
   const needAuth = () => j({ error: 'Не авторизован' }, 401);
+  const saveUser = async (u) => S.upsert('users', { id: u.id, data: u });
+  const BASE = env.PORTAL_BASE_URL || url.origin;
+  const lang = ['ru', 'pl', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'ru';
+  const shortCode = (n = 10) => { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; const b = new Uint8Array(n); crypto.getRandomValues(b);
+    return Array.from(b, x => a[x % a.length]).join(''); };
+  const findByCode = async (code) => { const r = await S.select('tests', `code=eq.${encodeURIComponent(code)}&select=data`); return r[0] ? r[0].data : null; };
+  const logBalance = async (u, delta, kind, extra) => S.upsert('balance_log', { id: uid(12),
+    data: { id: uid(12), userId: u.id, delta, kind, comment: '', adminId: null, purchaseId: null, testId: null,
+      balanceAfter: u.balanceTotal, createdAt: new Date().toISOString(), ...(extra || {}) } });
+  // ── ОПЛАТА ЗА ПРОЙДЕННЫЙ ТЕСТ ──
+  // Отправка тестов не бронирует баланс. Списание — при прохождении. Нет баланса → тест «закрыт»
+  // (status 'locked'): кандидат прошёл, но рекрутёр увидит результат только после пополнения.
+  const chargeTest = async (test, owner) => {
+    _ensureLots(owner);
+    owner.balanceTotal = Math.max(0, (owner.balanceTotal || 0) - 1);
+    spendLots(owner, 1);
+    test.balancePending = true; // маркер «оплачен/бесплатный» — повторно не списываем
+    await logBalance(owner, -1, 'test_spend', { testId: test.id, comment: `Пройден тест «${testTitleOf(test.type)}»` });
+  };
+  // Пост-обработка пройденного теста: ИИ-звонки, уведомления, автоворонка (только для открытых результатов)
+  async function afterTestDone(test, owner) {
+    try {
+      const part = await S.one('participants', test.participantId);
+      const vac = part && part.vacancyId ? await S.one('vacancies', part.vacancyId) : null;
+      if (!(part && owner && vac)) return;
+      let called = false;
+      if (test.type === 'result') called = await aiCallForEdge(env, S, owner, part, vac, 'afterResult') || called;
+      if (test.type === 'tools') { called = await aiCallForEdge(env, S, owner, part, vac, 'afterTools') || called; called = await aiCallForEdge(env, S, owner, part, vac, 'motivation') || called; }
+      if (called) await S.upsert('participants', { id: part.id, data: part });
+      try {
+        const cand = ((part.name || '') + ' ' + (part.surname || '')).trim() || part.email || part.tel || 'кандидат';
+        let failed = false;
+        try {
+          const allTests = (await S.select('tests', `participant_id=eq.${part.id}&select=data`)).map(r => r.data);
+          const wf = buildWorkflow(part, (vac.lang || 'ru'), vac, allTests);
+          const st = ([...(wf.stages || []), ...(wf.optional || [])]).find(x => x.key === test.type);
+          if (st && st.passed === false) failed = true;
+        } catch (_) {}
+        const contacts = (part.tel ? '📞 ' + part.tel + '\n' : '') + (part.email ? '✉️ ' + part.email + '\n' : '');
+        if (failed) await pushNotif(await nenv(), S, owner, 'test_failed', { title: 'Кандидат НЕ прошёл тест: ' + cand, body: contacts + 'Тест: ' + testTitleOf(test.type) + (vac.name ? '\nВакансия: ' + vac.name : ''), pid: part.id });
+        else await pushNotif(await nenv(), S, owner, 'test_done', { title: 'Кандидат прошёл тест: ' + cand, body: contacts + 'Тест: ' + testTitleOf(test.type) + (vac.name ? '\nВакансия: ' + vac.name : ''), pid: part.id });
+      } catch (_) {}
+      try { await runFunnelEdge(part, vac, owner); } catch (_) {}
+    } catch (_) {}
+  }
+  // Открыть закрытые тесты (старые первыми), пока хватает баланса. Вызывается лениво при запросах владельца.
+  async function unlockLocked(owner, onlyId) {
+    if (!owner || (owner.balanceTotal || 0) < 1) return [];
+    const rows = (await S.select('tests', `user_id=eq.${owner.id}&status=eq.locked&select=data`)).map(r => r.data)
+      .filter(t => !onlyId || t.id === onlyId).sort((a, b) => String(a.finishedAt || '').localeCompare(String(b.finishedAt || '')));
+    const opened = [];
+    for (const t of rows) {
+      if ((owner.balanceTotal || 0) < 1) break;
+      await chargeTest(t, owner);
+      t.status = 'done'; delete t.locked;
+      await S.upsert('tests', { id: t.id, data: t });
+      opened.push(t);
+    }
+    if (onlyId == null) owner.lockedCount = Math.max(0, rows.length - opened.length);
+    else owner.lockedCount = Math.max(0, (owner.lockedCount || 0) - opened.length);
+    await S.upsert('users', { id: owner.id, data: owner });
+    for (const t of opened) await afterTestDone(t, owner);
+    return opened;
+  }
+  // Пополнили баланс (покупка/админ/бонус) — закрытые тесты открываются автоматически
+  if (me && (me.lockedCount || 0) > 0 && (me.balanceTotal || 0) >= 1 && m === 'GET') { try { await unlockLocked(me); } catch (_) {} }
 
   // ── АДМИН-API ──
   if (p.startsWith('/api/admin/')) {
@@ -1461,15 +1525,6 @@ async function api(req, env, url, exec) {
     });
   }
 
-  const saveUser = async (u) => S.upsert('users', { id: u.id, data: u });
-  const BASE = env.PORTAL_BASE_URL || url.origin;
-  const lang = ['ru', 'pl', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'ru';
-  const shortCode = (n = 10) => { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; const b = new Uint8Array(n); crypto.getRandomValues(b);
-    return Array.from(b, x => a[x % a.length]).join(''); };
-  const findByCode = async (code) => { const r = await S.select('tests', `code=eq.${encodeURIComponent(code)}&select=data`); return r[0] ? r[0].data : null; };
-  const logBalance = async (u, delta, kind, extra) => S.upsert('balance_log', { id: uid(12),
-    data: { id: uid(12), userId: u.id, delta, kind, comment: '', adminId: null, purchaseId: null, testId: null,
-      balanceAfter: u.balanceTotal, createdAt: new Date().toISOString(), ...(extra || {}) } });
   // Платный ИИ-звонок: 0.1 теста за состоявшийся разговор (списывается при финализации звонка). Списываем один раз на запись.
   const billCandidateCalls = async (part) => {
     if (!part || !part.workflow || !Array.isArray(part.workflow.aiCallLog)) return false;
@@ -2095,13 +2150,11 @@ async function api(req, env, url, exec) {
     if (!seqTypes.length) seqTypes = orderTypes((a.tests || []).filter(t => ['result', 'tools', 'logic', 'sales'].includes(t)), owner || me, avac);
     const firstType = seqTypes[0];
     if (firstType) {
-      const available = owner ? (owner.balanceTotal || 0) - (owner.balancePending || 0) : 0;
-      if (!owner || available >= 1) {
+      { // баланс не бронируется — оплата при прохождении
         const code = shortCode(10);
         const test = { id: uid(12), participantId: part.id, userId: a.userId, type: firstType, status: 'sent', code, lang: alang,
           sentAt: new Date().toISOString(), startedAt: null, finishedAt: null, durationSec: null, answers: {}, times: {}, result: null, ratings: {}, overallRate: null, publicShare: false };
         await S.upsert('tests', { id: test.id, data: test });
-        if (owner) owner.balancePending = (owner.balancePending || 0) + 1;
         links.push({ type: firstType, title: testTitleOf(firstType), link: `${BASE}/t/${code}` });
       }
     }
@@ -2137,7 +2190,6 @@ async function api(req, env, url, exec) {
     if (!part || part.userId !== me.id) return j({ error: 'Кандидат не найден' }, 404);
     const type = body.type;
     if (!type || !['result', 'tools', 'logic', 'sales'].includes(type)) return j({ error: 'Неверный тип теста' }, 400);
-    if (((me.balanceTotal || 0) - (me.balancePending || 0)) < 1) return j({ error: 'Недостаточно тестов на балансе' }, 400);
     const code = shortCode(10);
     const pvac = part.vacancyId ? await S.one('vacancies', part.vacancyId) : null;
     // Язык: явно переданный → язык кандидата (карточка) → последнего теста → вакансии → ru
@@ -2147,8 +2199,6 @@ async function api(req, env, url, exec) {
       lang: sLang, sentAt: new Date().toISOString(), startedAt: null, finishedAt: null, durationSec: null,
       answers: {}, times: {}, result: null, ratings: {}, overallRate: null, publicShare: false };
     await S.upsert('tests', { id: test.id, data: test });
-    me.balancePending = (me.balancePending || 0) + 1;
-    await saveUser(me);
     const link = `${BASE}/t/${code}`;
     const delivery = await notifyCandidate(env, me, part, test, pvac, link, testTitleOf(type));
     return j({ test: { id: test.id, type, title: testTitleOf(type), status: 'sent', code }, link, delivery, balance: publicUser(me) });
@@ -2172,7 +2222,7 @@ async function api(req, env, url, exec) {
     if (!me) return needAuth();
     const test = await S.one('tests', mDelT[1]);
     if (!test || test.userId !== me.id) return j({ error: 'Не найдено' }, 404);
-    if (test.status !== 'done' && test.balancePending !== true) { me.balancePending = Math.max(0, (me.balancePending || 0) - 1); await saveUser(me); }
+    if (test.status === 'locked') { me.lockedCount = Math.max(0, (me.lockedCount || 0) - 1); await saveUser(me); }
     await S.del('tests', `id=eq.${test.id}`);
     return j({ ok: true, balance: publicUser(me) });
   }
@@ -2409,7 +2459,7 @@ async function api(req, env, url, exec) {
   // ── AI-расшифровки тестов (decode) ──
   {
     const langOf = () => ['ru', 'pl', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : (['ru', 'pl', 'en'].includes(body && body.lang) ? body.lang : 'ru');
-    const ownTest = async (id) => { const t = await S.one('tests', id); return t && t.userId === (me && me.id) ? t : null; };
+    const ownTest = async (id) => { const t = await S.one('tests', id); return t && t.userId === (me && me.id) && t.status !== 'locked' ? t : null; }; // закрытый (неоплаченный) результат — недоступен
     // Статус расшифровок теста + контекст вакансии
     let mDecGet = p.match(/^\/api\/decode\/([\w-]+)$/);
     if (mDecGet && m === 'GET') {
@@ -3200,9 +3250,7 @@ async function api(req, env, url, exec) {
     const list = String(body.emails || '').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
     if (!list.length) return j({ error: 'Укажите email или телефон кандидата' }, 400);
     const isPhone = s => !/@/.test(s) && /^[+]?[\d][\d\s()\-]{5,}$/.test(s);
-    const available = (me.balanceTotal || 0) - (me.balancePending || 0);
-    const needed = list.length * types.length;
-    if (needed > available) return j({ error: `Недостаточно тестов на балансе (нужно ${needed}, доступно ${available})` }, 400);
+    // Отправка не ограничена балансом: списание — только за пройденные тесты
     const vac = body.vacancyId ? await S.one('vacancies', body.vacancyId) : null;
     if (vac && vac.userId !== me.id) return j({ error: 'Вакансия не найдена' }, 404);
     types = orderTypes(types, me, vac);
@@ -3231,7 +3279,6 @@ async function api(req, env, url, exec) {
           code, lang: reqLang || (vac ? (vac.lang || 'ru') : 'ru'), sentAt: isFirst ? new Date().toISOString() : null,
           startedAt: null, finishedAt: null, durationSec: null, answers: {}, times: {}, result: null, ratings: {}, overallRate: null, publicShare: false };
         await S.upsert('tests', { id: test.id, data: test });
-        me.balancePending = (me.balancePending || 0) + 1;
         const link = `${BASE}/t/${code}`;
         const delivery = isFirst ? await notifyCandidate(env, me, part, test, vac, link, testTitleOf(type)) : null;
         created.push({ email: rcpt, channel: phone ? 'sms' : 'email', type, title: testTitleOf(type), testId: test.id, participantId: part.id, link, delivery, queued: !isFirst });
@@ -3264,14 +3311,14 @@ async function api(req, env, url, exec) {
     if (test.type === 'knowledge') {
       const kq = ((test.knowledge && test.knowledge.questions) || []).map(q => ({ id: q.id, text: q.text, image: q.image || null, video: q.video || null, type: q.type, options: q.options.map(o => o.text) }));
       return j({ type: 'knowledge', lang: tlang, title: (test.knowledge && test.knowledge.name) || testTitleOf('knowledge'), intro: '',
-        status: test.status, timeLimitSec: null, scaleOptions: null, needProfile: !(part && part.name), questions: kq, ...extra, participant: partView });
+        status: test.status === 'locked' ? 'done' : test.status, timeLimitSec: null, scaleOptions: null, needProfile: !(part && part.name), questions: kq, ...extra, participant: partView });
     }
     const content = testQuestionsFor(test.type, tlang);
     let questions = content.questions;
     if (test.type === 'logic') questions = questions.map(q => ({ id: q.id, text: q.text, options: q.options, image: q.image || null, optionImages: q.optionImages || null }));
     const candTitle = test.type === 'result' ? ({ ru: 'Вступительная анкета', pl: 'Ankieta wstępna', en: 'Introductory questionnaire' }[tlang] || 'Вступительная анкета') : (content.title || testTitleOf(test.type));
     return j({ type: test.type, lang: tlang, title: candTitle, intro: content.intro || '',
-      status: test.status, timeLimitSec: content.timeLimitSec || null, scaleOptions: content.options || null,
+      status: test.status === 'locked' ? 'done' : test.status, timeLimitSec: content.timeLimitSec || null, scaleOptions: content.options || null,
       needProfile: !(part && part.name), questions, ...extra, participant: partView });
   }
   let mStart = p.match(/^\/api\/take\/([\w-]+)\/start$/);
@@ -3293,7 +3340,7 @@ async function api(req, env, url, exec) {
   if (mSub && m === 'POST') {
     const test = await findByCode(mSub[1]);
     if (!test) return j({ error: 'Тест не найден' }, 404);
-    if (test.status === 'done') return j({ ok: true, already: true });
+    if (test.status === 'done' || test.status === 'locked') return j({ ok: true, already: true });
     test.answers = body.answers || {};
     test.times = body.times || {};
     test.integrity = sanitizeIntegrity(body.integrity);
@@ -3301,40 +3348,20 @@ async function api(req, env, url, exec) {
     if (test.startedAt) test.durationSec = Math.round((new Date(test.finishedAt) - new Date(test.startedAt)) / 1000);
     test.status = 'done';
     const owner = await S.one('users', test.userId);
+    let locked = false;
     if (owner && test.balancePending !== true) {
-      _ensureLots(owner);
-      owner.balancePending = Math.max(0, (owner.balancePending || 0) - 1);
-      owner.balanceTotal = Math.max(0, (owner.balanceTotal || 0) - 1);
-      spendLots(owner, 1);
-      test.balancePending = true;
+      if ((owner.balanceTotal || 0) >= 1) await chargeTest(test, owner);
+      else { test.status = 'locked'; test.locked = true; locked = true; owner.lockedCount = (owner.lockedCount || 0) + 1; }
       await S.upsert('users', { id: owner.id, data: owner });
-      await logBalance(owner, -1, 'test_spend', { testId: test.id, comment: `Пройден тест «${testTitleOf(test.type)}»` });
     }
     await S.upsert('tests', { id: test.id, data: test });
-    // Автоворонка: ИИ-звонки на настроенных шагах + отправка следующего теста
     try {
-      const part = await S.one('participants', test.participantId);
-      const vac = part && part.vacancyId ? await S.one('vacancies', part.vacancyId) : null;
-      if (part && owner && vac) {
-        let called = false;
-        if (test.type === 'result') called = await aiCallForEdge(env, S, owner, part, vac, 'afterResult') || called;
-        if (test.type === 'tools') { called = await aiCallForEdge(env, S, owner, part, vac, 'afterTools') || called; called = await aiCallForEdge(env, S, owner, part, vac, 'motivation') || called; }
-        if (called) await S.upsert('participants', { id: part.id, data: part });
-        try {
-          const cand = ((part.name || '') + ' ' + (part.surname || '')).trim() || part.email || part.tel || 'кандидат';
-          let failed = false;
-          try {
-            const allTests = (await S.select('tests', `participant_id=eq.${part.id}&select=data`)).map(r => r.data);
-            const wf = buildWorkflow(part, (vac.lang || langOf() || 'ru'), vac, allTests);
-            const st = ([...(wf.stages || []), ...(wf.optional || [])]).find(x => x.key === test.type);
-            if (st && st.passed === false) failed = true;
-          } catch (_) {}
-          const contacts = (part.tel ? '📞 ' + part.tel + '\n' : '') + (part.email ? '✉️ ' + part.email + '\n' : '');
-          if (failed) await pushNotif(await nenv(), S, owner, 'test_failed', { title: 'Кандидат НЕ прошёл тест: ' + cand, body: contacts + 'Тест: ' + testTitleOf(test.type) + (vac.name ? '\nВакансия: ' + vac.name : ''), pid: part.id });
-          else await pushNotif(await nenv(), S, owner, 'test_done', { title: 'Кандидат прошёл тест: ' + cand, body: contacts + 'Тест: ' + testTitleOf(test.type) + (vac.name ? '\nВакансия: ' + vac.name : ''), pid: part.id });
-        } catch (_) {}
-        // АВТОВОРОНКА: авто-решение / реф-звонки / следующий тест процесса (если включена)
-        try { await runFunnelEdge(part, vac, owner); } catch (_) {}
+      if (!locked) await afterTestDone(test, owner);
+      else {
+        // Результат закрыт до пополнения: автоворонка ждёт, рекрутёру — уведомление «пополните баланс»
+        const part = await S.one('participants', test.participantId);
+        const cand = part ? (((part.name || '') + ' ' + (part.surname || '')).trim() || part.email || part.tel || 'кандидат') : 'кандидат';
+        await pushNotif(await nenv(), S, owner, 'test_done', { title: 'Кандидат прошёл тест: ' + cand, body: 'Тест: ' + testTitleOf(test.type) + '\n🔒 Результат закрыт — на балансе нет тестов. Пополните баланс, чтобы открыть.', pid: test.participantId });
       }
       // Последовательная отправка: запустить следующий тест из очереди этого кандидата (ручной мультисенд)
       const rows = await S.select('tests', `participant_id=eq.${test.participantId}&select=data`);
@@ -3356,8 +3383,13 @@ async function api(req, env, url, exec) {
   let mRes = p.match(/^\/api\/tests\/([\w-]+)\/result$/);
   if (mRes && m === 'GET') {
     if (!me) return needAuth();
-    const test = await S.one('tests', mRes[1]);
+    let test = await S.one('tests', mRes[1]);
     if (!test || test.userId !== me.id) return j({ error: 'Не найдено' }, 404);
+    if (test.status === 'locked') {
+      const opened = await unlockLocked(me, test.id);
+      if (!opened.length) return j({ error: 'Недостаточно тестов на балансе — пополните баланс, чтобы открыть результат', code: 'no_balance', locked: true }, 402);
+      test = opened[0];
+    }
     const part = await S.one('participants', test.participantId);
     const result = localizeResult(computeResult(test, part), test.type, lang);
     let hint = null;
@@ -3575,7 +3607,7 @@ async function api(req, env, url, exec) {
   let mRPub = p.match(/^\/api\/r\/([\w-]+)$/);
   if (mRPub && m === 'GET') {
     const test = await S.one('tests', mRPub[1]);
-    if (!test || !test.publicShare) return j({ error: 'Недоступно' }, 404);
+    if (!test || !test.publicShare || test.status === 'locked') return j({ error: 'Недоступно' }, 404);
     const owner = await S.one('users', test.userId);
     if (owner && owner.blocked === true) return j({ error: 'Ссылка недоступна' }, 404);
     const part = await S.one('participants', test.participantId);

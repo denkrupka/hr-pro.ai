@@ -53,8 +53,8 @@ export async function handleAdmin(p, m, ctx) {
     phone: (u.settings && u.settings.phone) || '',
     company: u.company || '', role: u.role === 'admin' ? 'admin' : 'user', blocked: !!u.blocked,
     createdAt: u.createdAt || null, lastLoginAt: u.lastLoginAt || null,
-    balanceTotal: u.balanceTotal || 0, balancePending: u.balancePending || 0,
-    balanceAvailable: (u.balanceTotal || 0) - (u.balancePending || 0), counters: ctr });
+    balanceTotal: u.balanceTotal || 0, balancePending: 0, lockedCount: u.lockedCount || 0,
+    balanceAvailable: u.balanceTotal || 0, counters: ctr });
 
   // ── Лиды (заявки на перезвон с лендинга + входящие в отдел продаж) ──
   if (p === '/api/admin/leads' && m === 'GET') {

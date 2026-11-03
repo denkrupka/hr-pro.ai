@@ -2104,3 +2104,12 @@ code{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surf
 .tour-hero h2{font-family:Manrope,sans-serif;font-weight:800;font-size:25px;color:#fff;margin:0 0 12px;letter-spacing:-.01em}
 .tour-hero p{font-size:14.5px;line-height:1.6;color:#a8b0c8;margin:0 0 24px}
 .tour-hero-btns{display:flex;gap:11px;justify-content:center}
+/* Оплата за пройденный тест: закрытый (неоплаченный) результат + окно пополнения */
+.res-icon.res-locked{position:relative;opacity:.55;filter:grayscale(.6)}
+.res-icon.res-locked::after{content:'🔒';position:absolute;right:-5px;bottom:-5px;font-size:10px;line-height:1;filter:none}
+.status-dot.lock::before{background:var(--warn)}
+.cstep-st.lock{background:rgba(245,159,0,.14);color:var(--warn)}
+.paywall{text-align:center}
+.paywall .pw-ic{width:58px;height:58px;margin:0 auto 14px;border-radius:17px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,#8b6cff,#6f97ff)}
+.paywall .pw-plans{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;text-align:left;margin-top:6px}
+.paywall .pw-plans .plan{padding:18px 16px}

@@ -423,9 +423,8 @@ async function openClient(uid, tab) {
         : '<button class="btn ghost danger sm" id="c-block">Заблокировать</button>')}
       ${isSelf || u.role === 'admin' ? '' : `<button class="btn ghost danger sm ic-btn" id="c-del">${ICON_TRASH}Удалить</button>`}</div>
     <div class="adm-stats reveal d2">
-      <div class="adm-stat"><b>${u.balanceAvailable}</b><span>Доступный баланс</span></div>
-      <div class="adm-stat"><b>${u.balanceTotal}</b><span>Всего на балансе</span></div>
-      <div class="adm-stat"><b>${u.balancePending}</b><span>В брони</span></div>
+      <div class="adm-stat"><b>${u.balanceTotal}</b><span>Баланс тестов</span></div>
+      <div class="adm-stat"><b>${u.lockedCount || 0}</b><span>Пройдено, ждут оплаты</span></div>
       <div class="adm-stat"><b>${c.vacancies}</b><span>Вакансий</span></div>
       <div class="adm-stat"><b>${c.participants}</b><span>Кандидатов</span></div>
       <div class="adm-stat"><b>${c.testsSent} / ${c.testsDone}</b><span>Тестов отправлено / пройдено</span></div>
@@ -463,7 +462,7 @@ async function openClient(uid, tab) {
   { const b = $('#c-aicall'); if (b) b.onclick = () => { if (!u.phone) return alert('У клиента не указан телефон — добавьте через «Изменить».'); openAiCallForm({ type: 'client', id: u.id, name: u.name || u.email, phone: u.phone, onDone: () => openClient(uid, 'aicalls') }); }; }
   $('#c-balance').onclick = () => {
     openModal(`<h2 style="margin:0 0 6px">Изменение баланса</h2>
-      <p class="muted" style="margin:0 0 14px">Текущий баланс: <b>${u.balanceAvailable}</b> доступно / <b>${u.balancePending}</b> в брони</p>
+      <p class="muted" style="margin:0 0 14px">Текущий баланс: <b>${u.balanceTotal}</b> тестов${u.lockedCount ? ' · ждут оплаты: <b>' + u.lockedCount + '</b>' : ''}</p>
       <div class="row" style="gap:6px;margin-bottom:12px">
         <button class="seg-tab on" id="b-add">Начислить</button><button class="seg-tab" id="b-sub">Списать</button></div>
       <label class="lbl">Количество тестов</label><input class="field" id="b-qty" type="number" min="1" value="10">
