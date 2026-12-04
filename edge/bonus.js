@@ -66,6 +66,6 @@ export async function ipHash(secret, ip) {
 // Занят ли IP другим подтверждённым аккаунтом. Неподтверждённые не считаем: опечатка в email не должна блокировать.
 export async function ipTaken(S, hash, exceptId) {
   if (!hash) return false;
-  const rows = await S.select('users', `data->>regIp=eq.${hash}&select=id,data->emailVerified`);
+  const rows = (await S.select('users', `data->>regIp=eq.${hash}&select=data`)).map(r => r.data);
   return rows.filter(r => r.id !== exceptId && r.emailVerified !== false).length >= REG_PER_IP;
 }
