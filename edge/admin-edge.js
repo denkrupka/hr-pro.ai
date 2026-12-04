@@ -1,6 +1,7 @@
 // Админ-API портала для edge (/api/admin/*). Работает поверх Supabase REST (все клиенты).
 // requireAdmin выполняется вызывающей стороной (worker-main проверяет me.role==='admin').
 import { wrapEmailEdge } from './notify-edge.js';
+import { bonusView, migrateBonus } from './bonus.js';
 import * as salesAgent from '../src/sales-agent.js';
 const salesApplyCallResult = salesAgent.applyCallResult;
 const dayKey = iso => String(iso || '').slice(0, 10);
@@ -49,11 +50,11 @@ export async function handleAdmin(p, m, ctx) {
     purchases: purchases.filter(x => x.userId === uId && x.userDeleted !== true).length,
     revenue: purchases.filter(x => x.userId === uId && x.status !== 'refunded').reduce((s, x) => s + (x.amount || 0), 0),
   });
-  const userItem = (u, ctr) => ({ id: u.id, email: u.email, name: u.name || '', surname: (u.settings && u.settings.surname) || '',
+  const userItem = (u, ctr) => (migrateBonus(u), { id: u.id, email: u.email, name: u.name || '', surname: (u.settings && u.settings.surname) || '',
     phone: (u.settings && u.settings.phone) || '',
     company: u.company || '', role: u.role === 'admin' ? 'admin' : 'user', blocked: !!u.blocked,
     createdAt: u.createdAt || null, lastLoginAt: u.lastLoginAt || null,
-    balanceTotal: u.balanceTotal || 0, balancePending: 0, lockedCount: u.lockedCount || 0,
+    balanceTotal: u.balanceTotal || 0, balancePending: 0, lockedCount: u.lockedCount || 0, bonus: bonusView(u),
     balanceAvailable: u.balanceTotal || 0, counters: ctr });
 
   // ── Лиды (заявки на перезвон с лендинга + входящие в отдел продаж) ──
@@ -412,6 +413,7 @@ export async function handleAdmin(p, m, ctx) {
   if (mBal && m === 'POST') {
     const u = await S.one('users', mBal[1]);
     if (!u) return j({ error: 'Клиент не найден' }, 404);
+    migrateBonus(u);
     const delta = intOr(body.delta, 0);
     const comment = String(body.comment || '').trim();
     if (!delta || Math.abs(delta) > 100000) return j({ error: 'Δ — целое число, не более 100000 по модулю' }, 400);

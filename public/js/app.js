@@ -67,6 +67,7 @@ const I18N = {
     col_candidate: 'Кандидат', col_results: 'Результаты', col_id: 'ID', col_stage: 'Этап', col_sexage: 'Пол · возраст', col_tel: 'Телефон', col_result: '★ Резалт', col_logic: '★ Логис', col_date: 'Дата', col_city: 'Город', col_comment: 'Комментарий', sending: 'Отправка…',
     pick_title: 'Выберите тесты для отправки', pick_sub: 'Можно выбрать несколько — кандидат получит по одному тесту каждого типа.', q_word: 'вопросов', min_word: 'мин', test_selected: 'Тест выбран ✓', select_test: 'Выбрать тест', done: 'Готово', pick_one: 'Выберите хотя бы один тест',
     desc_tools: 'Тест на оценку характера и личностных качеств по 10 показателям', desc_result: 'Сценарный тест для оценки продуктивности соискателя на предыдущей работе', desc_logic: 'Тест на проверку уровня интеллекта (IQ) — способности мыслить и принимать решения', desc_sales: 'Тест на оценку способностей человека как специалиста в области продаж по 12 показателям',
+    bonus_h: 'Бонусные тесты', bonus_word: 'бонусных', bonus_left: 'Осталось {n} из {m}', bonus_note: 'По одному тесту каждого вида, чтобы проверить, как они работают, и ещё один на любой вид. Бонус списывается первым, когда кандидат прошёл тест. На ИИ-функции и обучение бонус не действует.', bonus_ok: 'доступен', bonus_used: 'использован', bonus_extra: 'Ещё один на любой вид', bonus_pw: 'Бонус на этот вид теста уже использован. Осталось бонусных: {n}, их можно потратить на другие виды: {list}.',
     bal_eyebrow: 'Баланс и оплата', bal_title: 'Ваш баланс тестов', bal_available: 'Тестов на балансе', bal_total: 'Всего куплено', bal_pending: 'В ожидании списания', bal_locked: 'Пройдено, ждут оплаты', bal_model: 'Отправлять тесты можно без ограничений — списывается только пройденный тест. Если баланс закончился, результат сохраняется и откроется после пополнения.', tst_locked: 'Пройден · закрыт', res_locked_btn: 'Открыть результат', pw_title: 'Недостаточно тестов на балансе', pw_text: 'Кандидат прошёл тест, но на балансе нет тестов. Пополните баланс — результат откроется сразу.', pw_locked_n: 'Ждут оплаты: {n}', pw_more: 'Все тарифы', bal_topup_h: 'Пополнить баланс', tests_word: 'тестов', bal_save: 'Выгода', bal_per: 'за тест', bal_buy: 'Купить', bal_hit: 'Хит', bal_history: 'История', bal_no_purch: 'Пока нет движений по балансу.', bal_invoice: 'Фактура', bal_invoice_wait: 'Готовим фактуру…', bal_stripe: 'Оплата картой через Stripe.', bal_demo: 'Демо-режим: оплата зачисляется мгновенно.', bal_paying: 'Оплата…', bal_topped: 'Баланс пополнен ✓', bal_ttl_note: 'Тесты действуют 1 год с даты пополнения.', bal_ttl_next: 'Ближайшее сгорание —',
     set_account: 'Аккаунт', set_title: 'Настройки аккаунта', set_profile: 'Профиль', set_params: 'Параметры', set_notify: 'Уведомления', set_templates: 'Шаблоны писем', set_security: 'Безопасность',
     prof_edit: 'Изменение информации', prof_email: 'Ваш Email', prof_name: 'Ваше имя', prof_surname: 'Ваша фамилия', prof_company: 'Название компании', prof_employees: 'Кол-во сотрудников', prof_phone: 'Контактный номер', prof_logo: 'Логотип компании', prof_no_logo: 'Нет логотипа', prof_upload: 'Загрузить и кадрировать', prof_remove: 'Убрать', save: 'Сохранить', saved: 'Сохранено', cancel: 'Отмена',
@@ -125,6 +126,7 @@ const I18N = {
     col_candidate: 'Kandydat', col_results: 'Wyniki', col_id: 'ID', col_stage: 'Etap', col_sexage: 'Płeć · wiek', col_tel: 'Telefon', col_result: '★ Result', col_logic: '★ Logic', col_date: 'Data', col_city: 'Miasto', col_comment: 'Komentarz', sending: 'Wysyłanie…',
     pick_title: 'Wybierz testy do wysłania', pick_sub: 'Możesz wybrać kilka — kandydat otrzyma po jednym teście każdego typu.', q_word: 'pytań', min_word: 'min', test_selected: 'Wybrano ✓', select_test: 'Wybierz test', done: 'Gotowe', pick_one: 'Wybierz co najmniej jeden test',
     desc_tools: 'Test oceny charakteru i cech osobowości wg 10 wskaźników', desc_result: 'Scenariuszowy test oceny produktywności kandydata w poprzedniej pracy', desc_logic: 'Test poziomu inteligencji (IQ) — zdolności myślenia i podejmowania decyzji', desc_sales: 'Test oceny umiejętności sprzedażowych wg 12 wskaźników',
+    bonus_h: 'Testy bonusowe', bonus_word: 'bonusowe', bonus_left: 'Pozostało {n} z {m}', bonus_note: 'Po jednym teście każdego rodzaju, aby sprawdzić, jak działają, i jeszcze jeden dowolny. Bonus jest pobierany jako pierwszy, gdy kandydat ukończy test. Bonus nie obejmuje funkcji AI ani szkoleń.', bonus_ok: 'dostępny', bonus_used: 'wykorzystany', bonus_extra: 'Jeszcze jeden dowolny', bonus_pw: 'Bonus na ten rodzaj testu został już wykorzystany. Pozostałe bonusy: {n}, możesz je wykorzystać na inne rodzaje: {list}.',
     bal_eyebrow: 'Saldo i płatności', bal_title: 'Twoje saldo testów', bal_available: 'Testy na saldzie', bal_total: 'Łącznie kupione', bal_pending: 'Oczekuje na pobranie', bal_locked: 'Ukończone, czekają na opłatę', bal_model: 'Testy możesz wysyłać bez ograniczeń — pobierany jest tylko ukończony test. Gdy saldo się skończy, wynik zostaje zapisany i otworzy się po doładowaniu.', tst_locked: 'Ukończony · zablokowany', res_locked_btn: 'Otwórz wynik', pw_title: 'Za mało testów na saldzie', pw_text: 'Kandydat ukończył test, ale na saldzie nie ma testów. Doładuj saldo — wynik otworzy się od razu.', pw_locked_n: 'Czekają na opłatę: {n}', pw_more: 'Wszystkie pakiety', bal_topup_h: 'Doładuj saldo', tests_word: 'testów', bal_save: 'Oszczędność', bal_per: 'za test', bal_buy: 'Kup', bal_hit: 'Hit', bal_history: 'Historia', bal_no_purch: 'Brak operacji na saldzie.', bal_invoice: 'Faktura', bal_invoice_wait: 'Przygotowujemy fakturę…', bal_stripe: 'Płatność kartą przez Stripe.', bal_demo: 'Tryb demo: płatność księgowana natychmiast.', bal_paying: 'Płatność…', bal_topped: 'Saldo doładowane ✓', bal_ttl_note: 'Testy są ważne 1 rok od daty doładowania.', bal_ttl_next: 'Najbliższe wygaśnięcie —',
     set_account: 'Konto', set_title: 'Ustawienia konta', set_profile: 'Profil', set_params: 'Parametry', set_notify: 'Powiadomienia', set_templates: 'Szablony e-maili', set_security: 'Bezpieczeństwo',
     prof_edit: 'Zmiana danych', prof_email: 'Twój e-mail', prof_name: 'Imię', prof_surname: 'Nazwisko', prof_company: 'Nazwa firmy', prof_employees: 'Liczba pracowników', prof_phone: 'Numer kontaktowy', prof_logo: 'Logo firmy', prof_no_logo: 'Brak logo', prof_upload: 'Wgraj i przytnij', prof_remove: 'Usuń', save: 'Zapisz', saved: 'Zapisano', cancel: 'Anuluj',
@@ -183,6 +185,7 @@ const I18N = {
     col_candidate: 'Candidate', col_results: 'Results', col_id: 'ID', col_stage: 'Stage', col_sexage: 'Sex · age', col_tel: 'Phone', col_result: '★ Result', col_logic: '★ Logic', col_date: 'Date', col_city: 'City', col_comment: 'Comment', sending: 'Sending…',
     pick_title: 'Select tests to send', pick_sub: 'You can pick several — the candidate gets one test of each type.', q_word: 'questions', min_word: 'min', test_selected: 'Selected ✓', select_test: 'Select test', done: 'Done', pick_one: 'Select at least one test',
     desc_tools: 'Personality and character assessment across 10 traits', desc_result: 'Scenario test assessing the candidate’s productivity at previous jobs', desc_logic: 'Intelligence (IQ) test — thinking speed and decision-making', desc_sales: 'Sales competency assessment across 12 indicators',
+    bonus_h: 'Bonus tests', bonus_word: 'bonus', bonus_left: '{n} of {m} left', bonus_note: 'One test of each type to see how they work, plus one more of any type. The bonus is used first, once a candidate completes a test. It does not cover AI features or training.', bonus_ok: 'available', bonus_used: 'used', bonus_extra: 'One more of any type', bonus_pw: 'The bonus for this test type is already used. Bonus tests left: {n}, you can use them on other types: {list}.',
     bal_eyebrow: 'Balance & payment', bal_title: 'Your test balance', bal_available: 'Tests on balance', bal_total: 'Total purchased', bal_pending: 'Pending charge', bal_locked: 'Completed, awaiting payment', bal_model: 'You can send tests without limits — only a completed test is charged. If the balance runs out, the result is saved and unlocks after a top-up.', tst_locked: 'Completed · locked', res_locked_btn: 'Open result', pw_title: 'Not enough tests on balance', pw_text: 'The candidate completed the test, but your balance is empty. Top up — the result opens right away.', pw_locked_n: 'Awaiting payment: {n}', pw_more: 'All packages', bal_topup_h: 'Top up balance', tests_word: 'tests', bal_save: 'Save', bal_per: 'per test', bal_buy: 'Buy', bal_hit: 'Popular', bal_history: 'History', bal_no_purch: 'No balance activity yet.', bal_invoice: 'Invoice', bal_invoice_wait: 'Preparing the invoice…', bal_stripe: 'Card payment via Stripe.', bal_demo: 'Demo mode: payment credited instantly.', bal_paying: 'Processing…', bal_topped: 'Balance topped up ✓', bal_ttl_note: 'Tests are valid for 1 year from the top-up date.', bal_ttl_next: 'Next to expire —',
     set_account: 'Account', set_title: 'Account settings', set_profile: 'Profile', set_params: 'Parameters', set_notify: 'Notifications', set_templates: 'Email templates', set_security: 'Security',
     prof_edit: 'Edit information', prof_email: 'Your email', prof_name: 'First name', prof_surname: 'Last name', prof_company: 'Company name', prof_employees: 'Number of employees', prof_phone: 'Contact number', prof_logo: 'Company logo', prof_no_logo: 'No logo', prof_upload: 'Upload and crop', prof_remove: 'Remove', save: 'Save', saved: 'Saved', cancel: 'Cancel',
@@ -2057,6 +2060,19 @@ function countUp(el, to, dur = 900) {
   requestAnimationFrame(step);
 }
 
+// Бонусные тесты новых аккаунтов — отдельно от баланса (сервер: edge/bonus.js)
+function bonusChip() {
+  const b = state.user && state.user.bonus; if (!b || !b.left) return '';
+  return `<button class="tests-chip bonus-chip" onclick="setView('balance')" title="${t('bonus_h')}">${_svg('<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-5-7-4-5-1 1 1 3 1 5 1Zm0 0c2-5 7-4 5-1-1 1-3 1-5 1Z" stroke-linejoin="round"/>')}<b class="num">${b.left}</b><span>${t('bonus_word')}</span></button>`;
+}
+function bonusCard(b) {
+  if (!b) return '';
+  const pill = (name, ok) => `<span class="bonus-pill ${ok ? 'ok' : ''}">${ok ? '✓' : '—'} <b>${esc(name)}</b> ${ok ? t('bonus_ok') : t('bonus_used')}</span>`;
+  const extraLeft = b.left - b.types.filter(x => !x.used).length; // остаток сверх «по одному каждого»
+  return `<div class="card bonus-card reveal d2"><div class="bonus-top"><h3>${t('bonus_h')}</h3><span>${t('bonus_left').replace('{n}', b.left).replace('{m}', b.total)}</span></div>
+    <div class="bonus-pills">${b.types.map(x => pill(testTitle(x.type), !x.used && x.available)).join('')}${b.total > b.types.length ? pill(t('bonus_extra'), extraLeft > 0) : ''}</div>
+    <p class="muted">${t('bonus_note')}</p></div>`;
+}
 function fillSideUser() {
   const u = state.user; if (!u) return;
   const nm = (u.name || u.company || u.email || '').trim();
@@ -2197,7 +2213,7 @@ async function renderDashboard() {
     <div class="ptopbar reveal">
       <div class="pt-head"><div class="eyebrow">${t('dash_overview')}</div><h1 class="ptitle">${t('dash_title')}</h1></div>
       <div class="pt-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke-linecap="round"/></svg><input id="dash-search" placeholder="${t('search_cand_ph')}"></div>
-      <button class="tests-chip" onclick="setView('balance')" title="${t('balance')}"><svg viewBox="0 0 24 24" fill="none" stroke="#43e0a0" stroke-width="1.9"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18" stroke-linecap="round"/></svg><b class="num">${tot.balance}</b><span>${t('tests_word')}</span></button>
+      <button class="tests-chip" onclick="setView('balance')" title="${t('balance')}"><svg viewBox="0 0 24 24" fill="none" stroke="#43e0a0" stroke-width="1.9"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18" stroke-linecap="round"/></svg><b class="num">${tot.balance}</b><span>${t('tests_word')}</span></button>${bonusChip()}
       <button class="notif-bell" id="notif-bell" title="Уведомления"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="notif-badge" id="notif-badge" hidden>0</span></button>
       <button class="btn pt-send" id="dash-open-send">＋ ${t('send_test')}</button>
     </div>
@@ -2628,7 +2644,7 @@ async function renderHome() {
     <div class="tabs reveal">${vacTabs}</div>
     <div class="topbar reveal d1">
       <div><h1 class="page-h">${t('home_title')}</h1></div>
-      <button class="tests-chip" id="add-bal" onclick="setView('balance')" title="${t('topup')}"><svg viewBox="0 0 24 24" fill="none" stroke="#43e0a0" stroke-width="1.9"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18" stroke-linecap="round"/></svg><b class="num" id="bal-num">${avail}</b><span>${t('tests_word')}</span></button>
+      <button class="tests-chip" id="add-bal" onclick="setView('balance')" title="${t('topup')}"><svg viewBox="0 0 24 24" fill="none" stroke="#43e0a0" stroke-width="1.9"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18" stroke-linecap="round"/></svg><b class="num" id="bal-num">${avail}</b><span>${t('tests_word')}</span></button>${bonusChip()}
     </div>
     <div class="send-card reveal d2">
       <input class="field" id="emails" autocomplete="off" aria-label="Email" placeholder="${t('send_ph')}">
@@ -4633,6 +4649,7 @@ const LEDGER_KIND = {
   purchase: { ru: 'Начисление · Пакет тестов', pl: 'Doładowanie · Pakiet testów', en: 'Credit · Test package' },
   signup_bonus: { ru: 'Начисление · Бонус при регистрации', pl: 'Doładowanie · Bonus rejestracyjny', en: 'Credit · Signup bonus' },
   admin_credit: { ru: 'Начисление · От администратора', pl: 'Doładowanie · Od administratora', en: 'Credit · By admin' },
+  bonus_spend: { ru: 'Бонусный тест', pl: 'Test bonusowy', en: 'Bonus test' },
   test_spend: { ru: 'Списание · Тест', pl: 'Zużycie · Test', en: 'Spend · Test' },
   ai_call: { ru: 'Списание · Звонок ИИ', pl: 'Zużycie · Rozmowa AI', en: 'Spend · AI call' },
   ai_feature: { ru: 'Списание · AI-функция расшифровки', pl: 'Zużycie · Funkcja AI', en: 'Spend · AI feature' },
@@ -4655,7 +4672,7 @@ function ledgerTitle(e) {
   }
   const m = LEDGER_KIND[e.kind];
   let base = m ? (m[LANG] || m.ru) : (e.delta > 0 ? (LANG === 'pl' ? 'Doładowanie' : LANG === 'en' ? 'Credit' : 'Начисление') : spendWord());
-  if (e.kind === 'test_spend' && e.testType) base += ' «' + testTitle(e.testType) + '»';
+  if ((e.kind === 'test_spend' || e.kind === 'bonus_spend') && e.testType) base += ' «' + testTitle(e.testType) + '»';
   return base;
 }
 // Деталь операции. Возвращает HTML (может содержать гиперссылки на карточки сотрудника/вакансии).
@@ -4703,6 +4720,7 @@ async function renderBalance() {
   const hist = (histD.log && histD.log.length) ? `<div class="ledger">${histD.log.map(ledgerRow).join('')}</div>` : `<p class="muted" style="padding:6px 2px">${t('bal_no_purch')}</p>`;
   $('#main').innerHTML = `<div class="eyebrow reveal">${t('bal_eyebrow')}</div><h1 class="page-h reveal d1" style="margin-top:10px">${t('bal_title')}</h1>
     <div class="stat-grid reveal d2"><div class="stat"><div class="n" style="color:var(--brand)">${bal.balanceTotal}</div><div class="l">${t('bal_available')}</div></div><div class="stat"><div class="n" style="color:${bal.lockedCount ? 'var(--warn)' : 'inherit'}">${bal.lockedCount || 0}</div><div class="l">${t('bal_locked')}</div></div></div>
+    ${bonusCard(bal.bonus)}
     <p class="muted reveal d2" style="margin:14px 2px 0;font-size:13.5px">${t('bal_model')}</p>
     <p class="muted reveal d2" style="margin:12px 2px 0;font-size:13.5px;display:flex;align-items:center;gap:7px"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${t('bal_ttl_note')}${bal.balanceExpiresAt ? ' ' + t('bal_ttl_next') + ' ' + fmtDate(bal.balanceExpiresAt) + '.' : ''}</span></p>
     <h2 style="margin:34px 0 6px" class="reveal d3">${t('bal_topup_h')}</h2><p class="muted reveal d3" style="margin:0 0 20px">${plansD.stripe ? t('bal_stripe') : t('bal_demo')}</p>
@@ -4716,9 +4734,11 @@ async function showPaywall() {
   let plansD = { plans: [] }; try { plansD = await api('/api/plans'); } catch (_) {}
   const cur = { eur: '€', usd: '$', pln: 'zł', rub: '₽' }[plansD.currency] || plansD.currency || '€';
   const locked = (state.user && state.user.lockedCount) || 0;
+  const bon = state.user && state.user.bonus;
+  const bonNote = bon && bon.left ? `<p class="muted" style="margin:0 0 12px">${t('bonus_pw').replace('{n}', bon.left).replace('{list}', bon.types.filter(x => x.available).map(x => testTitle(x.type)).join(', '))}</p>` : '';
   const plans = (plansD.plans || []).map(p => `<div class="plan ${p.popular ? 'pop' : ''}">${p.popular ? `<div class="ribbon">${t('bal_hit')}</div>` : ''}<div class="qty">${p.qty}</div><div class="muted" style="font-weight:600;margin-bottom:14px">${t('tests_word')}</div>${p.save ? `<span class="save">${t('bal_save')} ${p.save}%</span>` : ''}<div class="price">${p.price.toLocaleString('ru')} ${cur}</div><div class="per">${(p.price / p.qty).toFixed(0)} ${cur} ${t('bal_per')}</div><button class="btn ${p.popular ? '' : 'ghost'}" style="width:100%" data-pwbuy="${p.id}">${t('bal_buy')}</button></div>`).join('');
   openModal(`<div class="paywall"><div class="pw-ic">🔒</div><h2 style="margin:0 0 8px">${t('pw_title')}</h2>
-    <p class="muted" style="margin:0 0 6px">${t('pw_text')}</p>${locked ? `<p style="margin:0 0 16px"><b>${t('pw_locked_n').replace('{n}', locked)}</b></p>` : '<div style="height:10px"></div>'}
+    <p class="muted" style="margin:0 0 6px">${t('pw_text')}</p>${bonNote}${locked ? `<p style="margin:0 0 16px"><b>${t('pw_locked_n').replace('{n}', locked)}</b></p>` : '<div style="height:10px"></div>'}
     <div class="plan-grid pw-plans">${plans}</div>
     <div class="row" style="margin-top:16px;gap:8px;justify-content:center"><button class="btn ghost" onclick="closeModal();setView('balance')">${t('pw_more')}</button><button class="btn ghost" onclick="closeModal()">${t('close')}</button></div></div>`, true);
   $$('[data-pwbuy]').forEach(b => b.onclick = async () => {

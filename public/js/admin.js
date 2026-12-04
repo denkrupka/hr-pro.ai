@@ -64,7 +64,7 @@ function exportCsv(name, headers, rows) {
   a.download = name + '.csv'; a.click();
 }
 const TEST_LABEL = { tools: 'Тулс', result: 'Резалт', logic: 'Логис', sales: 'Сэйлс', knowledge: 'Знания' };
-const KIND_LABEL = { purchase: 'Покупка', admin_add: 'Начисление', admin_sub: 'Списание', test_spend: 'Тест', refund: 'Возврат', signup_bonus: 'Бонус',
+const KIND_LABEL = { purchase: 'Покупка', admin_add: 'Начисление', admin_sub: 'Списание', test_spend: 'Тест', bonus_spend: 'Бонусный тест', refund: 'Возврат', signup_bonus: 'Бонус',
   ai_feature: 'ИИ-функция', ai_call: 'Звонок ИИ', learning: 'Обучение', balance_expired: 'Сгорание' };
 // Человеческие названия платных ИИ-функций (в журнале вместо технических кодов «full»/«chat»…)
 const FEATURE_HUMAN = { full: 'Полная расшифровка', manual: 'Инструкция по эксплуатации кандидата', presentation: 'Повышение эффективности кандидата', chat: 'Чат «Узнать о кандидате»', productivity: 'Расшифровка «Резалт»' };
@@ -424,6 +424,7 @@ async function openClient(uid, tab) {
       ${isSelf || u.role === 'admin' ? '' : `<button class="btn ghost danger sm ic-btn" id="c-del">${ICON_TRASH}Удалить</button>`}</div>
     <div class="adm-stats reveal d2">
       <div class="adm-stat"><b>${u.balanceTotal}</b><span>Баланс тестов</span></div>
+      ${u.bonus ? `<div class="adm-stat"><b>${u.bonus.left} / ${u.bonus.total}</b><span>Бонусных осталось</span></div>` : ''}
       <div class="adm-stat"><b>${u.lockedCount || 0}</b><span>Пройдено, ждут оплаты</span></div>
       <div class="adm-stat"><b>${c.vacancies}</b><span>Вакансий</span></div>
       <div class="adm-stat"><b>${c.participants}</b><span>Кандидатов</span></div>

@@ -181,6 +181,16 @@
 [data-theme="dark"] .tests-chip svg{width:16px;height:16px}
 [data-theme="dark"] .tests-chip .num{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;color:#eef1fb}
 [data-theme="dark"] .tests-chip span{font-size:11.5px;color:#8b93ad}
+[data-theme="dark"] .bonus-chip{border-color:rgba(255,196,87,.35);background:rgba(255,196,87,.07)}
+[data-theme="dark"] .bonus-chip svg{stroke:#ffc457;fill:none;stroke-width:1.9}
+.bonus-card{margin-top:14px;padding:18px 20px}
+.bonus-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bonus-top h3{margin:0;font-size:16px}.bonus-top span{font-weight:700;font-size:13.5px;color:#ffc457}
+.bonus-pills{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 12px}
+.bonus-pill{padding:7px 12px;border-radius:10px;font-size:12.5px;border:1px solid rgba(255,255,255,.1);color:#8b93ad}
+.bonus-pill.ok{border-color:rgba(67,224,160,.35);color:#43e0a0}
+.bonus-pill.ok b{color:#eef1fb}
+.bonus-card p{margin:0;font-size:13px}
 [data-theme="dark"] .pt-send{flex:none;padding:11px 18px;font-size:14px;border-radius:11px}
 
 /* баннер ИИ-ассистента (класс dash-banner — во избежание коллизии с .ai-banner из styles.css) */

@@ -8,6 +8,7 @@ import { MAIL_DEF_STATUS } from './mail-defaults-edge.js';
 import { buildWorkflow, buildBoard, vacFull, processOf, knowledgeTestsOf, kanbanColTitle, KANBAN_COLS, recruit, ai, air, aiCallEnabled, AI_CALL_KINDS } from './workflow-edge.js';
 import makeStripe from './stripe-edge.js';
 import { handleAdmin } from './admin-edge.js';
+import { newBonus, spendBonus, bonusView, migrateBonus, ipHash, ipTaken } from './bonus.js';
 import { guideCheck, productCheck } from './guide-check.js';
 import { parseCV, cvSummary } from './cv-parse.js';
 import { enrichWorkflowAI, aiHintForTest } from './ai-analysis.js';
@@ -118,18 +119,19 @@ async function currentUser(env, req) {
       if (impId) {
         const ir = await supa(env).select('users', `id=eq.${impId}&select=data`);
         const client = ir[0] ? ir[0].data : null;
-        if (client && client.role !== 'admin') return client;
+        if (client && client.role !== 'admin') return migrateBonus(client);
       }
     }
   }
-  return u;
+  return migrateBonus(u);
 }
 function publicUser(u) {
+  migrateBonus(u);
   const s = u.settings || {};
   return { id: u.id, email: u.email, name: u.name, surname: s.surname || '', company: u.company,
     role: u.role === 'admin' ? 'admin' : 'user',
     balanceTotal: u.balanceTotal, balancePending: 0, lockedCount: u.lockedCount || 0,
-    balanceAvailable: u.balanceTotal || 0, balanceExpiresAt: balanceExpiresAt(u), settings: s,
+    balanceAvailable: u.balanceTotal || 0, balanceExpiresAt: balanceExpiresAt(u), bonus: bonusView(u), settings: s,
     onboarded: u.onboarded === true };
 }
 const uid = (n = 12) => { const b = new Uint8Array(16); crypto.getRandomValues(b);
@@ -683,7 +685,8 @@ async function api(req, env, url, exec) {
     // Продолжаем на языке прошлых разговоров (salesLang), фолбэк — язык интерфейса, затем русский.
     const lang = user.salesLang || (['ru', 'pl', 'en'].includes(user.settings && user.settings.uiLang) ? user.settings.uiLang : 'ru');
     const secret = env.VAPI_INBOUND_SECRET || pt.vapiInboundSecret || '';
-    let block = [`Компания: ${user.company || '—'}.`, `Баланс тестов: ${Math.max(0, (user.balanceTotal || 0) - (user.balancePending || 0))} доступно.`, `Зарегистрирован: ${String(user.createdAt || '').slice(0, 10)}.`].join('\n');
+    migrateBonus(user);
+    let block = [`Компания: ${user.company || '—'}.`, `Баланс тестов: ${Math.max(0, (user.balanceTotal || 0) - (user.balancePending || 0))} доступно, бонусных: ${(bonusView(user) || { left: 0 }).left}.`, `Зарегистрирован: ${String(user.createdAt || '').slice(0, 10)}.`].join('\n');
     const hist = salesAgent.historyBlock({ aiCallLog: user.salesCalls || [] }); if (hist) block += '\n\n' + hist;
     if (opts.resumePrompt) block += '\n\n' + opts.resumePrompt;
     const assistant = salesAgent.buildAssistant({ mode: 'client', lang, name: user.name || '', company: user.company || '', leadBlock: block,
@@ -991,7 +994,7 @@ async function api(req, env, url, exec) {
         const lang = u.salesLang || (['ru', 'pl', 'en'].includes(u.settings && u.settings.uiLang) ? u.settings.uiLang : 'ru');
         const bits = [];
         if (u.company) bits.push(`Компания: ${u.company}.`);
-        bits.push(`Баланс тестов: ${Math.max(0, (u.balanceTotal || 0) - (u.balancePending || 0))} доступно.`);
+        bits.push(`Баланс тестов: ${Math.max(0, (u.balanceTotal || 0) - (u.balancePending || 0))} доступно, бонусных: ${(bonusView(u) || { left: 0 }).left}.`);
         bits.push(`Зарегистрирован: ${String(u.createdAt || '').slice(0, 10)}.`);
         const assistant = salesAgent.buildAssistant({ mode: 'client', lang, name: u.name || '', company: u.company || '', leadBlock: bits.join('\n'), plans: pt.plans, currency: pt.currency, inbound: true, elevenKey: env.ELEVENLABS_API_KEY });
         return j({ assistant });
@@ -1047,8 +1050,8 @@ async function api(req, env, url, exec) {
     const WELCOME = {
       ru: { subj: 'Ваш кабинет HR PRO AI готов', eyebrow: 'Добро пожаловать', head: 'Ваш кабинет HR PRO AI готов',
         body: 'Здравствуйте, Денис!<br><br>Аккаунт создан — теперь вы можете отправлять кандидатам оценки и получать спектр-профили с рекомендацией ИИ. Вот три шага, чтобы начать за пару минут.',
-        cta: 'Открыть кабинет', note: 'На балансе уже 5 бесплатных тестов',
-        steps: [{ title: 'Пополните баланс', sub: '5 тестов уже начислены — этого хватит на первых кандидатов.' },
+        cta: 'Открыть кабинет', note: 'Вам доступно 5 бонусных тестов',
+        steps: [{ title: 'Попробуйте бонусные тесты', sub: 'По одному каждого вида и ещё один на выбор.' },
           { title: 'Отправьте первую оценку', sub: 'Введите email кандидата, выберите тесты и нажмите «Отправить».' },
           { title: 'Читайте спектр-профиль', sub: 'Как только кандидат пройдёт, ИИ соберёт отчёт с рекомендацией.' }] },
     }[lang] || null;
@@ -1101,21 +1104,26 @@ async function api(req, env, url, exec) {
     let isNew = false;
     if (u) {
       if (u.blocked === true) return redir('/login?err=blocked');
+      if (u.emailVerified === false) { // Google подтверждает почту — те же правила, что и для ссылки из письма
+        if (await ipTaken(S, u.regIp, u.id)) return redir('/login?err=ip_limit');
+        u.emailVerified = true;
+      }
       u.googleId = prof.sub; if (!u.avatar && prof.picture) u.avatar = prof.picture;
       u.lastLoginAt = new Date().toISOString();
       await S.upsert('users', { id: u.id, data: u });
     } else {
       const gs = await settings();
       if (gs.registrationOpen === false) return redir('/login?err=reg_closed');
+      const regIp = await ipHash(env.SECRET, clientIp(req));
+      if (await ipTaken(S, regIp)) return redir('/login?err=ip_limit');
       const bonus = Math.max(0, parseInt(gs.signupBonus, 10) || 0);
       const parts = String(prof.name || '').trim().split(/\s+/);
       const gname = prof.given_name || parts[0] || email.split('@')[0];
       const gsurname = prof.family_name || parts.slice(1).join(' ') || '';
       u = { id: uid(12), email, password: '', googleId: prof.sub, avatar: prof.picture || '',
-        name: gname, company: '', balanceTotal: bonus, balancePending: 0, balanceLots: [],
+        name: gname, company: '', balanceTotal: 0, balancePending: 0, balanceLots: [], bonusTests: newBonus(bonus), regIp,
         settings: { uiLang: 'ru', surname: gsurname }, role: 'user', blocked: false, adminNote: '', provider: 'google',
         onboarded: false, emailVerified: true, createdAt: new Date().toISOString(), lastLoginAt: new Date().toISOString() };
-      if (bonus > 0) addBalanceLot(u, bonus, 'signup_bonus');
       await S.upsert('users', { id: u.id, data: u });
       try { await convertLeadsForUser(u); } catch (_) {}
       isNew = true;
@@ -1234,15 +1242,16 @@ async function api(req, env, url, exec) {
     if (!email || !body.password) return j({ error: 'Укажите email и пароль' }, 400);
     const exists = await S.select('users', `email=eq.${encodeURIComponent(email.toLowerCase())}&select=id`);
     if (exists.length) return j({ error: 'Пользователь с таким email уже существует' }, 409);
+    const regIp = await ipHash(env.SECRET, clientIp(req));
+    if (await ipTaken(S, regIp)) return j({ error: 'С этого IP-адреса уже зарегистрирован аккаунт', code: 'ip_limit' }, 403);
     const bonus = Math.max(0, parseInt(gs.signupBonus, 10) || 0);
     const accLang = String(req.headers.get('accept-language') || '').slice(0, 2).toLowerCase();
     const uiLang = ['ru', 'pl', 'en'].includes(String(body.uiLang || '')) ? body.uiLang
       : (['ru', 'pl', 'en'].includes(accLang) ? accLang : 'ru');
     const u = { id: uid(12), email, password: await hashPassword(body.password), name: body.name || email.split('@')[0],
-      company: body.company || '', balanceTotal: bonus, balancePending: 0, balanceLots: [],
+      company: body.company || '', balanceTotal: 0, balancePending: 0, balanceLots: [], bonusTests: newBonus(bonus), regIp,
       settings: { uiLang, timezone: body.timezone || '' }, role: 'user', blocked: false, adminNote: '', onboarded: false, createdAt: new Date().toISOString(), lastLoginAt: new Date().toISOString() };
     u.emailVerified = false;
-    if (bonus > 0) addBalanceLot(u, bonus, 'signup_bonus');
     await S.upsert('users', { id: u.id, data: u });
     try { await convertLeadsForUser(u); } catch (_) {}
     // Письмо подтверждения email. Сессию НЕ выдаём: вход — только после подтверждения по ссылке.
@@ -1261,6 +1270,8 @@ async function api(req, env, url, exec) {
     const u = rows[0] && rows[0].data;
     if (!u) return back('/login?err=verify_failed');
     if (u.blocked === true) return back('/login?err=blocked');
+    // Несколько заявок с одного IP: подтвердить можно только первую
+    if (u.emailVerified === false && await ipTaken(S, u.regIp, u.id)) return back('/login?err=ip_limit');
     u.emailVerified = true; u.lastLoginAt = new Date().toISOString();
     await S.upsert('users', { id: u.id, data: u });
     const headers = new Headers({ Location: url.origin + (u.onboarded ? '/app' : '/onboarding.html') });
@@ -1350,6 +1361,18 @@ async function api(req, env, url, exec) {
   // ── ОПЛАТА ЗА ПРОЙДЕННЫЙ ТЕСТ ──
   // Отправка тестов не бронирует баланс. Списание — при прохождении. Нет баланса → тест «закрыт»
   // (status 'locked'): кандидат прошёл, но рекрутёр увидит результат только после пополнения.
+  // Сначала бонусные тесты (если вид ещё доступен), затем баланс. false — платить нечем.
+  const payForTest = async (test, owner) => {
+    migrateBonus(owner);
+    if (spendBonus(owner, test.type)) {
+      test.balancePending = true; test.bonus = true;
+      await logBalance(owner, -1, 'bonus_spend', { testId: test.id, comment: `Бонусный тест «${testTitleOf(test.type)}»` });
+      return true;
+    }
+    if ((owner.balanceTotal || 0) < 1) return false;
+    await chargeTest(test, owner);
+    return true;
+  };
   const chargeTest = async (test, owner) => {
     _ensureLots(owner);
     owner.balanceTotal = Math.max(0, (owner.balanceTotal || 0) - 1);
@@ -1477,6 +1500,7 @@ async function api(req, env, url, exec) {
     if (!lr.some(e => e.kind === 'signup_bonus')) {
       const lots = (me.balanceLots) || [];
       const sb = lots.find(l => l.source === 'signup_bonus') || lots.find(l => l.source === 'legacy');
+      if (!sb && me.bonusTests && me.bonusTests.total > 0) out.push({ delta: me.bonusTests.total, kind: 'signup_bonus', comment: '', createdAt: me.bonusTests.grantedAt || me.createdAt });
       if (sb && sb.qty > 0) out.push({ delta: sb.qty, kind: 'signup_bonus', comment: '', createdAt: sb.createdAt || me.createdAt });
     }
     out.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
@@ -1533,7 +1557,7 @@ async function api(req, env, url, exec) {
       if (callLog.isFinal(e) && callLog.entryAnswered(e) && !e.billed) {
         if (!owner) owner = await S.one('users', part.userId);
         if (!owner) break;
-        expireBalance(owner);
+        migrateBonus(owner); expireBalance(owner);
         owner.balanceTotal = Math.max(0, (owner.balanceTotal || 0) - 0.1);
         spendLots(owner, 0.1);
         e.billed = true; changed = true;
@@ -3350,8 +3374,7 @@ async function api(req, env, url, exec) {
     const owner = await S.one('users', test.userId);
     let locked = false;
     if (owner && test.balancePending !== true) {
-      if ((owner.balanceTotal || 0) >= 1) await chargeTest(test, owner);
-      else { test.status = 'locked'; test.locked = true; locked = true; owner.lockedCount = (owner.lockedCount || 0) + 1; }
+      if (!await payForTest(test, owner)) { test.status = 'locked'; test.locked = true; locked = true; owner.lockedCount = (owner.lockedCount || 0) + 1; }
       await S.upsert('users', { id: owner.id, data: owner });
     }
     await S.upsert('tests', { id: test.id, data: test });

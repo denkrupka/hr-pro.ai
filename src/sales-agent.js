@@ -61,7 +61,7 @@ function knowledgeBlock(plansText) {
 ЦЕНЫ (говори только если спросят или на этапе оффера):
 - ЭТО НЕ ПОДПИСКА. Оплата за тест: проверил кандидата — заплатил за проверку. Не проверяешь — не платишь.
 ${plansText}
-- ПРИ РЕГИСТРАЦИИ — 5 ТЕСТОВ В ПОДАРОК (по одному каждого типа): первую проверку можно сделать бесплатно.
+- ПРИ РЕГИСТРАЦИИ — 5 ТЕСТОВ В ПОДАРОК (по одному каждого из 4 видов и ещё один на любой вид): первую проверку можно сделать бесплатно.
 - Регистрация бесплатна: hr-pro.ai → «Начать бесплатно» (email или вход через Google, 2 минуты).
 === КОНЕЦ БАЗЫ ЗНАНИЙ ===`;
 }
@@ -335,13 +335,13 @@ function buildAssistant(opts) {
 // Тексты письма со ссылкой на регистрацию (шлётся из вебхука по функции send_registration_email).
 const REG_EMAIL = {
   ru: { subject: 'Ваша ссылка на регистрацию в HR-PRO.AI', headline: 'Добро пожаловать в HR-PRO.AI!',
-    body: 'Как и договорились в разговоре с Софией — вот ссылка на регистрацию. При создании аккаунта вам сразу начислим <b>5 тестов в подарок</b> (по одному каждого типа): первую проверку кандидата можно сделать бесплатно.',
+    body: 'Как и договорились в разговоре с Софией — вот ссылка на регистрацию. При создании аккаунта вам сразу начислим <b>5 тестов в подарок</b> (по одному каждого вида и ещё один на выбор): первую проверку кандидата можно сделать бесплатно.',
     cta: 'Зарегистрироваться' },
   pl: { subject: 'Twój link do rejestracji w HR-PRO.AI', headline: 'Witamy w HR-PRO.AI!',
-    body: 'Zgodnie z rozmową z Zofią — oto link do rejestracji. Przy założeniu konta od razu otrzymasz <b>5 testów w prezencie</b> (po jednym każdego typu): pierwszą weryfikację kandydata zrobisz za darmo.',
+    body: 'Zgodnie z rozmową z Zofią — oto link do rejestracji. Przy założeniu konta od razu otrzymasz <b>5 testów w prezencie</b> (po jednym każdego rodzaju i jeszcze jeden do wyboru): pierwszą weryfikację kandydata zrobisz za darmo.',
     cta: 'Zarejestruj się' },
   en: { subject: 'Your HR-PRO.AI registration link', headline: 'Welcome to HR-PRO.AI!',
-    body: 'As agreed on the call with Sofia — here is your registration link. On sign-up you instantly get <b>5 tests for free</b> (one of each type): check your first candidate at no cost.',
+    body: 'As agreed on the call with Sofia — here is your registration link. On sign-up you instantly get <b>5 tests for free</b> (one of each type plus one of your choice): check your first candidate at no cost.',
     cta: 'Sign up' },
 };
 const REG_URL = 'https://hr-pro.ai/login?mode=register';
