@@ -407,5 +407,12 @@ fetch('/api/me').then(function(r){ return r.ok ? r.json() : null; }).then(functi
   }
 }).catch(function(){}).then(function(){ render(); });
 </script>
+<script>
+// Новый аккаунт через Google (регистрация по email считается на /login) → конверсия для OpenAI Ads
+if (new URLSearchParams(location.search).get('reg') === 'google') {
+  history.replaceState(null, '', location.pathname);
+  var pf = document.createElement('iframe'); pf.hidden = true; pf.src = '/pixel-event.html?e=registration'; document.body.appendChild(pf);
+}
+</script>
 </body>
 </html>

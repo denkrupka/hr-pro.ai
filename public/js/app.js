@@ -2111,10 +2111,14 @@ function showImpersonationBar(byEmail) {
   else setView('dashboard');
 })();
 
+// Конверсия «payment» для OpenAI Ads: через скрытый iframe, чтобы пиксель не видел данные портала
+function trackPayment() {
+  const f = document.createElement('iframe'); f.hidden = true; f.src = '/pixel-event.html?e=payment'; document.body.appendChild(f);
+}
 async function handleCheckoutReturn(cid) {
   history.replaceState(null, '', '/app');
   if (cid === 'cancel') { toast('Оплата отменена'); setView('balance'); return; }
-  try { const d = await api('/api/checkout/confirm', { method: 'POST', body: JSON.stringify({ sessionId: cid }) }); state.user = d.balance; toast('Баланс пополнен ✓'); }
+  try { const d = await api('/api/checkout/confirm', { method: 'POST', body: JSON.stringify({ sessionId: cid }) }); state.user = d.balance; toast('Баланс пополнен ✓'); trackPayment(); }
   catch (e) { toast(e.message); }
   setView('balance');
 }

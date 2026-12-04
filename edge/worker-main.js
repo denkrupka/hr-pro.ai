@@ -1121,7 +1121,7 @@ async function api(req, env, url, exec) {
       isNew = true;
     }
     // новых пользователей ведём на онбординг, существующих — по next/на портал
-    const dest = isNew ? '/onboarding.html' : (st.next && st.next.startsWith('/') ? st.next : '/app');
+    const dest = isNew ? '/onboarding?reg=google' : (st.next && st.next.startsWith('/') ? st.next : '/app');
     const headers = new Headers({ Location: url.origin + dest });
     headers.append('set-cookie', `uid=${encodeURIComponent(await signCookie(env, u.id))}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`);
     headers.append('set-cookie', 'goauth=; Path=/; Max-Age=0');

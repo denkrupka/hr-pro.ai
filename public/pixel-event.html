@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<title>HR PRO AI</title>
+<!-- Служебная страница: открывается в скрытом iframe из портала и онбординга, чтобы отправить
+     конверсию в OpenAI Ads, не подключая пиксель к страницам с данными кандидатов. -->
+<script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"A8w5CnTeLkc4QRHiS62p6p",debug:true});</script>
+<script>
+(function(){
+  var e=new URLSearchParams(location.search).get('e');
+  if(e==='registration')oaiq("measure","registration_completed",{type:"customer_action"});
+  else if(e==='payment')oaiq("measure","custom",{type:"custom"},{custom_event_name:"payment"});
+})();
+</script>
+</head><body></body></html>

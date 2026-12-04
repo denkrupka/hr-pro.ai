@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="ru" data-theme="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- OpenAI Ads Pixel -->
+<script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"A8w5CnTeLkc4QRHiS62p6p",debug:true});</script>
+<!-- End OpenAI Ads Pixel -->
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5F4H4NZR');</script>
 <!-- End Google Tag Manager -->
@@ -346,6 +349,7 @@ async function submit(e){
       toast(d.error||t('errGeneric'));btn.disabled=false;btn.innerHTML=orig;return;
     }
     if(!isLogin){ // регистрация: подтверждение email обязательно перед входом
+      oaiq("measure","registration_completed",{type:"customer_action"}); // OpenAI Ads
       if(d.needVerify){location.href='/verify-email?e='+encodeURIComponent(d.email||email);return;}
       location.href='/onboarding.html';return;
     }

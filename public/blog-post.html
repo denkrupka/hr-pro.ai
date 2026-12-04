@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- OpenAI Ads Pixel -->
+<script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"A8w5CnTeLkc4QRHiS62p6p",debug:true});</script>
+<!-- End OpenAI Ads Pixel -->
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5F4H4NZR');</script>
 <!-- End Google Tag Manager -->
@@ -173,6 +176,7 @@ async function load(){
     const r=await fetch('/api/blog/'+encodeURIComponent(slug));
     if(!r.ok)throw new Error('nf');
     const d=await r.json();const p=d.post;if(!p)throw new Error('nf');
+    oaiq("measure","contents_viewed",{type:"contents"}); // OpenAI Ads: статья найдена и открыта
     // SEO head
     document.title=esc(p.title)+' — HR PRO AI';
     const desc=(p.excerpt||'').slice(0,300);
