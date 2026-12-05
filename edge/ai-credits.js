@@ -159,6 +159,7 @@ function mailOut(err) {
   return ['🚨 HR PRO AI: закончились кредиты Anthropic',
     `<b>Кредиты Anthropic закончились.</b> Расшифровки, ИИ-анализ и генерация объявлений сейчас не работают. Клиенты видят сообщение о технических работах.<br><br>Пополните баланс: ${BILL}.<br>${AFTER}<br><br>Пока кредитов нет, письмо будет приходить раз в сутки.` + (err ? `<br><br><span style="font-size:12px;color:#7b84a3">${String(err).slice(0, 200).replace(/</g, '&lt;')}</span>` : '')];
 }
+export function sampleLowMail(rem) { return mailLow(rem); }
 function mailLow(rem) {
   return [`⚠️ HR PRO AI: на Anthropic осталось ~$${rem.toFixed(2)}`,
     `По расчёту портала на балансе Anthropic осталось около <b>$${rem.toFixed(2)}</b> (меньше $${LOW_USD}).<br><br>Пополните баланс: ${BILL}.<br>${AFTER}<br><br>Письмо приходит раз в сутки, пока остаток меньше $${LOW_USD}.`];

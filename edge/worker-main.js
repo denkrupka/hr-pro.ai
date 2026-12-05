@@ -310,7 +310,7 @@ async function mailAdmins(env, S, subject, html) {
   }
 }
 // Админу: письмо о новой регистрации (имя, email, телефон, IP и где находится по данным Cloudflare).
-async function notifyAdminsSignup(env, S, req, u, via) {
+async function notifyAdminsSignup(env, S, req, u, via, pre = '') {
   try {
     const cf = req.cf || {};
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -323,11 +323,11 @@ async function notifyAdminsSignup(env, S, req, u, via) {
       ['Способ', via], ['IP-адрес', clientIp(req) || '—'], ['Местоположение', place], ['Провайдер', cf.asOrganization || '—'],
       ['Часовой пояс', (u.settings && u.settings.timezone) || cf.timezone || '—'], ['Язык', (u.settings && u.settings.uiLang) || '—']];
     const html = rows.map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join('<br>') + (u.emailVerified === false ? '<br><br>Почта ещё не подтверждена: аккаунт заработает после перехода по ссылке из письма.' : '');
-    await mailAdmins(env, S, '🆕 Новая регистрация: ' + (fullName !== '—' ? fullName : u.email), html);
+    await mailAdmins(env, S, pre + '🆕 Новая регистрация: ' + (fullName !== '—' ? fullName : u.email), html);
   } catch (_) {}
 }
 // Админу: письмо об оплате пакета.
-async function notifyAdminsPayment(env, S, user, plan, purchase, currency) {
+async function notifyAdminsPayment(env, S, user, plan, purchase, currency, pre = '') {
   try {
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const cur = String(currency || 'eur').toUpperCase();
@@ -336,7 +336,7 @@ async function notifyAdminsPayment(env, S, user, plan, purchase, currency) {
     const rows = [['Клиент', fullName], ['Email', user.email], ['Компания', user.company || '—'], ['Пакет', `${plan.qty} тестов («${plan.id}»)`],
       ['Сумма', `${plan.price} ${cur}`], ['Оплата', METHOD[purchase.method] || purchase.method], ['Баланс клиента теперь', `${user.balanceTotal || 0} тестов`],
       ['Stripe сессия', purchase.sessionId || '—'], ['Дата', new Date(purchase.createdAt).toLocaleString('ru-RU', { timeZone: 'Europe/Warsaw' })]];
-    await mailAdmins(env, S, `💳 Оплата: ${plan.qty} тестов за ${plan.price} ${cur} — ${user.email}`, rows.map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join('<br>'));
+    await mailAdmins(env, S, pre + `💳 Оплата: ${plan.qty} тестов за ${plan.price} ${cur} — ${user.email}`, rows.map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join('<br>'));
   } catch (_) {}
 }
 // Сбой оплаты Anthropic: письмо админам шлёт ai-credits (один раз на переход в «кончились», потом раз в сутки из cron).
@@ -1474,6 +1474,20 @@ async function api(req, env, url, exec) {
       const v = Number(body && body.balanceUsd);
       if (!isFinite(v) || v < 0 || v > 100000) return j({ error: 'Укажите баланс в долларах' }, 400);
       return j(await credits.setBalance(S, v));
+    }
+    // Тестовые письма админам: регистрация (IP и место — из этого запроса), оплата, «мало кредитов».
+    if (p === '/api/admin/test-alerts' && m === 'POST') {
+      const pre = '[ТЕСТ] ';
+      const demo = { name: 'Анна', email: 'anna.test@example.com', company: 'Test Sp. z o.o.', emailVerified: true, balanceTotal: 25,
+        settings: { surname: 'Ковальская', phone: '+48 600 000 000', timezone: 'Europe/Warsaw', uiLang: 'ru' } };
+      await notifyAdminsSignup(env, S, req, demo, 'email и пароль', pre);
+      const pr = await S.select('settings', 'id=eq.portal&select=data').catch(() => []);
+      const pt = (pr[0] && pr[0].data) || {};
+      const plan = (pt.plans || []).filter(x => x.active !== false)[0] || { id: 'start', qty: 25, price: 99 };
+      await notifyAdminsPayment(env, S, demo, plan, { method: 'stripe', sessionId: 'cs_test_example', createdAt: new Date().toISOString() }, pt.currency, pre);
+      const [ls, lh] = credits.sampleLowMail(4.37);
+      await mailAdmins(env, S, pre + ls, lh);
+      return j({ ok: true, sent: 3 });
     }
     if (p === '/api/admin/ai-credits/check' && m === 'POST') {
       const r = await credits.tick(env, S, (subj, html) => mailAdmins(env, S, subj, html), true);
