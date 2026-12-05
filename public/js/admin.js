@@ -777,6 +777,37 @@ async function renderAdmPlans() {
 }
 
 // ---------- Интеграции ----------
+// Баланс Anthropic: остаток считается по расходу портала от баланса, введённого после пополнения.
+async function renderAiCredits() {
+  const grid = $('.intg-grid'); if (!grid) return;
+  let d; try { d = await api('/api/admin/ai-credits'); } catch (e) { return; }
+  const box = document.createElement('div');
+  box.className = 'card intg-card'; box.id = 'ai-credits-card';
+  const draw = (d) => {
+    const st = d.state === 'out' ? '<span class="blk st-off">Кредиты закончились</span>'
+      : (d.remainingUsd !== null && d.remainingUsd < d.lowUsd) ? '<span class="blk test_spend">Мало средств</span>'
+      : d.remainingUsd !== null ? '<span class="blk st-on">Работает</span>' : '<span class="blk test_spend">Баланс не указан</span>';
+    const rem = d.remainingUsd !== null ? `≈ $${d.remainingUsd.toFixed(2)}` : '—';
+    box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15.5px">Баланс Anthropic</b>${st}</div>
+      <p class="muted" style="font-size:12.5px;margin:6px 0 4px;line-height:1.5">Остаток по расчёту: <b>${rem}</b>${d.balanceUsd !== null ? ` (указано $${d.balanceUsd.toFixed(2)}${d.balanceSetAt ? ' — ' + fmtDate(d.balanceSetAt) : ''}, потрачено $${d.spentUsd.toFixed(2)})` : ''}.
+        Меньше $${d.lowUsd} — письмо раз в сутки, кредиты закончились — письмо сразу. Последняя проверка: ${d.lastProbeAt ? fmtDate(d.lastProbeAt) : '—'}.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+        <input class="field" id="aic-usd" type="number" min="0" step="0.01" placeholder="Баланс сейчас, $" style="width:160px;margin:0">
+        <button class="btn soft sm" id="aic-save">Сохранить</button>
+        <button class="btn ghost sm" id="aic-check">Проверить сейчас</button></div>
+      <div class="adm-intg-src">После пополнения впишите баланс из platform.claude.com → Billing.</div>`;
+    box.querySelector('#aic-save').onclick = async () => {
+      const v = parseFloat(String(box.querySelector('#aic-usd').value).replace(',', '.'));
+      if (!(v >= 0)) { toast('Укажите баланс в долларах'); return; }
+      try { draw(await api('/api/admin/ai-credits', { method: 'PUT', body: JSON.stringify({ balanceUsd: v }) })); toast('Баланс сохранён'); } catch (e) { toast(e.message); }
+    };
+    box.querySelector('#aic-check').onclick = async () => {
+      try { const r = await api('/api/admin/ai-credits/check', { method: 'POST', body: '{}' }); draw(r); toast(r.probe && r.probe.ok ? 'Anthropic отвечает — кредиты есть' : (r.probe && r.probe.out ? 'Кредиты закончились' : 'Anthropic не ответил')); } catch (e) { toast(e.message); }
+    };
+  };
+  draw(d);
+  grid.prepend(box);
+}
 async function renderAdmIntegrations() {
   const d = await api('/api/admin/integrations');
   const cards = d.providers.map(p => {
@@ -798,6 +829,7 @@ async function renderAdmIntegrations() {
     <p class="muted reveal d1" style="max-width:760px;line-height:1.55">Глобальные ключи действуют для всех клиентов, не настроивших свои
       (приоритет: файл → env → портал → клиент). Секреты хранятся в базе и показываются маской.</p>
     <div class="intg-grid reveal d2" style="margin-top:14px">${cards}</div>`;
+  renderAiCredits();
   const doTest = async (id, to, outEl) => {
     outEl.style.color = 'var(--muted)'; outEl.textContent = '…';
     try {

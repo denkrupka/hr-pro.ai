@@ -1,3 +1,4 @@
+import * as credits from './ai-credits.js';
 // AI-расшифровки тестов на edge/Workers (Claude через env.ANTHROPIC_API_KEY).
 // Логика портирована из src/ai-decode.js + src/ai-decode-routes.js. KB инлайнится
 // в бандл esbuild-лоадером text (см. scripts/build-edge.sh: --loader:.txt=text).
@@ -225,7 +226,7 @@ async function callClaudeOnce(env, { kbBlock, promptBlock, messages, maxTokens }
     if (!r.ok) { const data = await r.json().catch(() => null); throw new Error('Anthropic: ' + ((data && data.error && (data.error.message || data.error.type)) || ('HTTP ' + r.status))); }
     const reader = r.body.getReader();
     const dec = new TextDecoder();
-    let buf = '', text = '', stopReason = null;
+    let buf = '', text = '', stopReason = null; const usage = {};
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -238,10 +239,12 @@ async function callClaudeOnce(env, { kbBlock, promptBlock, messages, maxTokens }
         if (!payload || payload === '[DONE]') continue;
         let ev; try { ev = JSON.parse(payload); } catch (_) { continue; }
         if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') text += ev.delta.text;
-        else if (ev.type === 'message_delta' && ev.delta && ev.delta.stop_reason) stopReason = ev.delta.stop_reason;
+        else if (ev.type === 'message_start' && ev.message && ev.message.usage) Object.assign(usage, ev.message.usage);
+        else if (ev.type === 'message_delta') { if (ev.usage) Object.assign(usage, ev.usage); if (ev.delta && ev.delta.stop_reason) stopReason = ev.delta.stop_reason; }
         else if (ev.type === 'error') throw new Error('Anthropic: ' + ((ev.error && ev.error.message) || 'stream error'));
       }
     }
+    try { await credits.recordUsage(MODEL, usage); } catch (_) {}
     return { text, stopReason };
   } catch (e) {
     throw new Error(e.name === 'AbortError' ? 'Anthropic: превышено время ожидания генерации' : (String(e.message || e).startsWith('Anthropic') ? e.message : 'Сеть/Anthropic: ' + e.message));

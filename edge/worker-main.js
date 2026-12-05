@@ -9,6 +9,8 @@ import { buildWorkflow, buildBoard, vacFull, processOf, knowledgeTestsOf, kanban
 import makeStripe from './stripe-edge.js';
 import { handleAdmin } from './admin-edge.js';
 import { newBonus, spendBonus, bonusView, migrateBonus, ipHash, ipTaken } from './bonus.js';
+import * as credits from './ai-credits.js';
+credits.installMeter();
 import { guideCheck, productCheck } from './guide-check.js';
 import { parseCV, cvSummary } from './cv-parse.js';
 import { enrichWorkflowAI, aiHintForTest } from './ai-analysis.js';
@@ -289,28 +291,58 @@ function sanitizeIntegrity(x) {
   if (!out.tabSwitches && !out.copyCount && !out.pasteCount && !out.copied.length) return null;
   return out;
 }
-// Алярм админам портала (Telegram + email) при billing-сбое. Троттлинг — не чаще раза в 30 минут.
-async function alertAdminsBilling(env, S, errText) {
-  try {
-    const pr = await S.select('settings', 'id=eq.portal&select=data');
-    const pt = (pr[0] && pr[0].data) || {};
-    if (pt.lastBillingAlarmAt && Date.now() - new Date(pt.lastBillingAlarmAt).getTime() < 30 * 60000) return; // уже слали недавно
-    const botToken = env.TELEGRAM_BOT_TOKEN || pt.telegramBotToken || '';
-    const admins = (await S.select('users', 'select=data')).map(r => r.data).filter(u => u && u.role === 'admin' && !u.blocked);
-    const tgText = '🚨 <b>HR PRO AI — сбой ИИ (биллинг)</b>\nНа аккаунте Anthropic закончились средства — расшифровки и ИИ-анализ не генерируются.\nПополните баланс: console.anthropic.com → Plans &amp; Billing.\n\n<code>' + String(errText || '').slice(0, 200).replace(/</g, '&lt;') + '</code>';
-    let sent = false;
-    for (const adm of admins) {
-      const chatId = adm.settings && adm.settings.telegram && adm.settings.telegram.chatId;
-      if (botToken && chatId) {
-        try { await fetch('https://api.telegram.org/bot' + botToken + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: tgText, parse_mode: 'HTML' }) }); sent = true; } catch (_) {}
-      }
-      if (env.RESEND_API_KEY && adm.email) {
-        try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.RESEND_FROM || 'HR PRO AI <info@hr-pro.ai>', to: [adm.email], subject: '🚨 HR PRO AI: закончились кредиты Anthropic', html: '<p><b>ИИ-функции не работают</b> — на аккаунте Anthropic закончились средства.</p><p>Пополните баланс: <a href="https://console.anthropic.com/settings/billing">console.anthropic.com → Plans &amp; Billing</a>.</p>' }) }); sent = true; } catch (_) {}
-      }
+// Письмо (и Telegram, если подключён) всем администраторам портала.
+async function mailAdmins(env, S, subject, html) {
+  const pr = await S.select('settings', 'id=eq.portal&select=data').catch(() => []);
+  const pt = (pr[0] && pr[0].data) || {};
+  const botToken = env.TELEGRAM_BOT_TOKEN || pt.telegramBotToken || '';
+  const admins = (await S.select('users', 'select=data')).map(r => r.data).filter(u => u && u.role === 'admin' && !u.blocked);
+  const tg = '<b>' + subject.replace(/</g, '&lt;') + '</b>\n' + String(html).replace(/<br\s*\/?>/g, '\n').replace(/<(?!\/?(b|i|a)[ >])[^>]*>/g, '');
+  for (const adm of admins) {
+    const chatId = adm.settings && adm.settings.telegram && adm.settings.telegram.chatId;
+    if (botToken && chatId) { try { await fetch('https://api.telegram.org/bot' + botToken + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: tg.slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true }) }); } catch (_) {} }
+    if (env.RESEND_API_KEY && adm.email) {
+      try {
+        const body = wrapEmailEdge({ lang: 'ru', baseUrl: env.BASE_URL || 'https://hr-pro.ai', subject, eyebrow: 'Админ-уведомление', headline: subject, bodyHtml: html, ctaUrl: (env.BASE_URL || 'https://hr-pro.ai') + '/admin', ctaLabel: 'Открыть админку' });
+        await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.RESEND_FROM || 'HR PRO AI <info@hr-pro.ai>', to: [adm.email], subject, html: body }) });
+      } catch (_) {}
     }
-    if (sent) { pt.lastBillingAlarmAt = new Date().toISOString(); try { await S.upsert('settings', { id: 'portal', data: pt }); } catch (_) {} }
+  }
+}
+// Админу: письмо о новой регистрации (имя, email, телефон, IP и где находится по данным Cloudflare).
+async function notifyAdminsSignup(env, S, req, u, via) {
+  try {
+    const cf = req.cf || {};
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let country = cf.country || '';
+    try { if (country) country = new Intl.DisplayNames(['ru'], { type: 'region' }).of(country) + ' (' + cf.country + ')'; } catch (_) {}
+    const place = [cf.city, cf.region, country].filter(Boolean).join(', ') || 'не определено';
+    const fullName = [u.name, u.settings && u.settings.surname].filter(Boolean).join(' ') || '—';
+    const phone = (u.settings && (u.settings.phone || u.settings.tel)) || u.phone || '';
+    const rows = [['Имя', fullName], ['Email', u.email], ['Телефон', phone || 'не указан при регистрации'], ['Компания', u.company || '—'],
+      ['Способ', via], ['IP-адрес', clientIp(req) || '—'], ['Местоположение', place], ['Провайдер', cf.asOrganization || '—'],
+      ['Часовой пояс', (u.settings && u.settings.timezone) || cf.timezone || '—'], ['Язык', (u.settings && u.settings.uiLang) || '—']];
+    const html = rows.map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join('<br>') + (u.emailVerified === false ? '<br><br>Почта ещё не подтверждена: аккаунт заработает после перехода по ссылке из письма.' : '');
+    await mailAdmins(env, S, '🆕 Новая регистрация: ' + (fullName !== '—' ? fullName : u.email), html);
   } catch (_) {}
 }
+// Админу: письмо об оплате пакета.
+async function notifyAdminsPayment(env, S, user, plan, purchase, currency) {
+  try {
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const cur = String(currency || 'eur').toUpperCase();
+    const METHOD = { stripe: 'Stripe (карта), оплата прошла', demo: 'демо-режим, без реального платежа' };
+    const fullName = [user.name, user.settings && user.settings.surname].filter(Boolean).join(' ') || '—';
+    const rows = [['Клиент', fullName], ['Email', user.email], ['Компания', user.company || '—'], ['Пакет', `${plan.qty} тестов («${plan.id}»)`],
+      ['Сумма', `${plan.price} ${cur}`], ['Оплата', METHOD[purchase.method] || purchase.method], ['Баланс клиента теперь', `${user.balanceTotal || 0} тестов`],
+      ['Stripe сессия', purchase.sessionId || '—'], ['Дата', new Date(purchase.createdAt).toLocaleString('ru-RU', { timeZone: 'Europe/Warsaw' })]];
+    await mailAdmins(env, S, `💳 Оплата: ${plan.qty} тестов за ${plan.price} ${cur} — ${user.email}`, rows.map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join('<br>'));
+  } catch (_) {}
+}
+// Сбой оплаты Anthropic: письмо админам шлёт ai-credits (один раз на переход в «кончились», потом раз в сутки из cron).
+async function alertAdminsBilling(env, S, errText) { try { await credits.markOut(errText); } catch (_) {} }
+// Текст для клиента вместо внутренних ошибок ИИ (про деньги клиентам знать не нужно).
+const AI_BUSY_TEXT = 'Ведутся технические работы. Попробуйте, пожалуйста, позже.';
 async function runDecodeBackground(env, S, testId, kind, lang) {
   try {
     const test = await S.one('tests', testId); if (!test) return;
@@ -333,8 +365,9 @@ async function runDecodeBackground(env, S, testId, kind, lang) {
     await S.upsert('tests', { id: fresh.id, data: fresh });
   } catch (e) {
     const msg = String(e.message || e);
-    if (isBillingError(msg)) { try { await alertAdminsBilling(env, S, msg); } catch (_) {} }
-    try { const fresh = await S.one('tests', testId); if (fresh) { fresh.decodes = fresh.decodes || {}; fresh.decodes[kind] = { status: 'error', error: msg.slice(0, 300), doneAt: new Date().toISOString(), lang }; await S.upsert('tests', { id: fresh.id, data: fresh }); } } catch (_) {}
+    const billing = isBillingError(msg);
+    if (billing) { try { await alertAdminsBilling(env, S, msg); } catch (_) {} }
+    try { const fresh = await S.one('tests', testId); if (fresh) { fresh.decodes = fresh.decodes || {}; fresh.decodes[kind] = billing ? { status: 'error', code: 'ai_unavailable', error: AI_BUSY_TEXT, doneAt: new Date().toISOString(), lang } : { status: 'error', error: msg.slice(0, 300), doneAt: new Date().toISOString(), lang }; await S.upsert('tests', { id: fresh.id, data: fresh }); } } catch (_) {}
   }
 }
 // Рендер страницы готовой расшифровки (GET /decode/:id/:kind).
@@ -378,6 +411,7 @@ async function api(req, env, url, exec) {
   const rawBody = (isWebhook && m === 'POST') ? await req.text() : null;
   const body = (!isWebhook && (m === 'POST' || m === 'PUT')) ? await req.json().catch(() => ({})) : {};
   const S = supa(env);
+  credits.setContext({ env, S, mailAdmins: (subj, html) => mailAdmins(env, S, subj, html) });
 
   let _portal = null;
   async function settings() { const r = await S.select('settings', 'id=eq.portal&select=data'); const d = (r[0] && r[0].data) || {}; _portal = d; return d; }
@@ -1127,6 +1161,7 @@ async function api(req, env, url, exec) {
       await S.upsert('users', { id: u.id, data: u });
       try { await convertLeadsForUser(u); } catch (_) {}
       isNew = true;
+      await notifyAdminsSignup(env, S, req, u, 'Google');
     }
     // новых пользователей ведём на онбординг, существующих — по next/на портал
     const dest = isNew ? '/onboarding?reg=google' : (st.next && st.next.startsWith('/') ? st.next : '/app');
@@ -1256,6 +1291,7 @@ async function api(req, env, url, exec) {
     try { await convertLeadsForUser(u); } catch (_) {}
     // Письмо подтверждения email. Сессию НЕ выдаём: вход — только после подтверждения по ссылке.
     await sendVerifyEmailEdge(env, url, u, uiLang);
+    await notifyAdminsSignup(env, S, req, u, 'email и пароль');
     return j({ needVerify: true, email: u.email }, 200);
   }
 
@@ -1432,6 +1468,17 @@ async function api(req, env, url, exec) {
   if (p.startsWith('/api/admin/')) {
     if (!me) return needAuth();
     if (me.role !== 'admin') return j({ error: 'Доступ запрещён' }, 403);
+    // Баланс Anthropic: показать оценку / записать баланс после пополнения / проверить сейчас.
+    if (p === '/api/admin/ai-credits' && m === 'GET') return j(await credits.getView(S));
+    if (p === '/api/admin/ai-credits' && m === 'PUT') {
+      const v = Number(body && body.balanceUsd);
+      if (!isFinite(v) || v < 0 || v > 100000) return j({ error: 'Укажите баланс в долларах' }, 400);
+      return j(await credits.setBalance(S, v));
+    }
+    if (p === '/api/admin/ai-credits/check' && m === 'POST') {
+      const r = await credits.tick(env, S, (subj, html) => mailAdmins(env, S, subj, html), true);
+      return j({ ...(await credits.getView(S)), probe: r });
+    }
     const gsAdmin = await settings();
     const res = await handleAdmin(p, m, { S, j, url, body, me, uid, publicUser, hashPassword,
       gs: gsAdmin, saveSettings: (s) => S.upsert('settings', { id: 'portal', data: s }),
@@ -1759,7 +1806,10 @@ async function api(req, env, url, exec) {
         await saveUser(cu); clientsPlaced++;
       }
     } catch (e) { /* пропускаем ошибку планировщика клиентов */ }
-    return j({ ok: true, processed, updated, leadsPlaced, clientsPlaced });
+    // Кредиты Anthropic: раз в 30 минут пробный запрос + письма админам (кончились / осталось меньше $5).
+    let aiCredits = null;
+    try { aiCredits = await credits.tick(env, S, (subj, html) => mailAdmins(env, S, subj, html)); } catch (e) { aiCredits = { error: String(e.message || e) }; }
+    return j({ ok: true, processed, updated, leadsPlaced, clientsPlaced, aiCredits });
   }
   // Журнал ИИ-звонков кандидата (список + обновление с оркестрацией)
   let mAiCalls = p.match(/^\/api\/participants\/([\w-]+)\/ai-calls(\/refresh)?$/);
@@ -2451,7 +2501,7 @@ async function api(req, env, url, exec) {
       part.workflow.finalAnalysis = Object.assign({}, result, { at: new Date().toISOString(), by: 'ai' });
       await S.upsert('participants', { id: part.id, data: part });
       return j({ finalAnalysis: part.workflow.finalAnalysis });
-    } catch (e) { if (isBillingError(e && e.message)) { try { await alertAdminsBilling(env, S, String(e.message || e)); } catch (_) {} } return j({ error: 'ИИ-анализ: ' + (e.message || 'ошибка') }, 502); }
+    } catch (e) { if (isBillingError(e && e.message)) { try { await alertAdminsBilling(env, S, String(e.message || e)); } catch (_) {} } return j({ error: isBillingError(e && e.message) ? AI_BUSY_TEXT : 'ИИ-анализ: ' + (e.message || 'ошибка'), code: isBillingError(e && e.message) ? 'ai_unavailable' : undefined }, 502); }
   }
 
   // ── ФОНОВЫЙ ДРАЙВЕР расшифровок (для cron-воркера): без сессии, по общему секрету DRIVE_SECRET.
@@ -2518,7 +2568,13 @@ async function api(req, env, url, exec) {
       }
       const ctx = await decodeVacCtx(env, S, test);
       const kinds = decodeKindsForType(test.type); const states = {};
-      for (const k of kinds) states[k] = (test.decodes && test.decodes[k]) ? { status: test.decodes[k].status, error: test.decodes[k].error, truncated: test.decodes[k].truncated } : { status: 'none' };
+      const creditsOut = await credits.isOut(S);
+      for (const k of kinds) {
+        const dk = test.decodes && test.decodes[k];
+        const billErr = dk && dk.status === 'error' && (dk.code === 'ai_unavailable' || isBillingError(dk.error));
+        // Ошибка из-за кредитов: после пополнения кнопка снова «сгенерировать» (покупка уже есть); пока нет — «технические работы».
+        states[k] = !dk ? { status: 'none' } : billErr ? (creditsOut ? { status: 'error', code: 'ai_unavailable', error: AI_BUSY_TEXT } : { status: 'none' }) : { status: dk.status, error: dk.error, truncated: dk.truncated };
+      }
       return j({ type: test.type, kinds, states, hasChat: test.type === 'tools', chatCount: (test.aiChat || []).length, apiConfigured: aidec.hasApiKey(env), purchases: test.purchases || {}, prices: AI_FEATURE_PRICES, seq: AI_FEATURE_SEQ, context: { candidate: ctx.candidate, vacancy: ctx.vacName, roleType: ctx.roleType, duties: ctx.duties } });
     }
     // Сохранить контекст вакансии
@@ -2584,7 +2640,7 @@ async function api(req, env, url, exec) {
         if (test.aiChat.length > 60) test.aiChat = test.aiChat.slice(-60);
         await S.upsert('tests', { id: test.id, data: test });
         return j({ answer: out.answer });
-      } catch (e) { if (isBillingError(e && e.message)) { try { await alertAdminsBilling(env, S, String(e.message || e)); } catch (_) {} } return j({ error: 'AI: ' + (e.message || 'ошибка') }, 502); }
+      } catch (e) { if (isBillingError(e && e.message)) { try { await alertAdminsBilling(env, S, String(e.message || e)); } catch (_) {} } return j({ error: isBillingError(e && e.message) ? AI_BUSY_TEXT : 'AI: ' + (e.message || 'ошибка'), code: isBillingError(e && e.message) ? 'ai_unavailable' : undefined }, 502); }
     }
     // Публичная ссылка на расшифровку: создать/получить/отозвать токен (действует 30 дней) — только владелец.
     let mDecShare = p.match(/^\/api\/decode\/([\w-]+)\/([a-z]+)\/share$/);
@@ -3663,6 +3719,7 @@ async function api(req, env, url, exec) {
     await S.upsert('purchases', { id: purchase.id, data: purchase });
     await S.upsert('users', { id: user.id, data: user });
     await logBalance(user, plan.qty, 'purchase', { purchaseId: purchase.id, comment: `Покупка пакета «${plan.id}» (${method})` });
+    await notifyAdminsPayment(env, S, user, plan, purchase, gsAll.currency);
     return purchase;
   };
   // Письмо клиенту после оплаты: фирменный шаблон + кнопка «Скачать фактуру (PDF)» (best-effort)
@@ -3811,7 +3868,15 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     try {
-      if (url.pathname.startsWith('/api/') || url.pathname === '/sitemap.xml') return await api(req, env, url, ctx);
+      if (url.pathname.startsWith('/api/') || url.pathname === '/sitemap.xml') {
+        const res = await api(req, env, url, ctx);
+        // Ошибки оплаты Anthropic клиентам не показываем: вместо них «технические работы» (админам уходит письмо).
+        if (res && res.status >= 400 && !url.pathname.startsWith('/api/admin/') && (res.headers.get('content-type') || '').includes('json')) {
+          const t = await res.clone().text().catch(() => '');
+          if (/credit balance is too low|too low to access the Anthropic/i.test(t)) return j({ error: AI_BUSY_TEXT, code: 'ai_unavailable' }, 503);
+        }
+        return res;
+      }
       // Страница готовой расшифровки (открывается в новой вкладке из портала)
       const mDec = url.pathname.match(/^\/decode\/([\w-]+)\/([a-z]+)$/);
       if (mDec) return await decodePage(req, env, url, mDec[1], mDec[2]);
