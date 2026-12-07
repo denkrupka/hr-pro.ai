@@ -6,7 +6,6 @@ Disallow: /admin
 Disallow: /login
 Disallow: /take
 Disallow: /t/
-Disallow: /a/
 Disallow: /r/
 Disallow: /req
 Disallow: /unsubscribe

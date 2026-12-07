@@ -1052,6 +1052,7 @@ body.lp .lp-nav .btn.ghost:hover{background:rgba(255,255,255,.16)}
   </div>
   <div class="foot-bottom">
     <div class="foot-langs"><span>RU</span><span>PL</span><span>EN</span></div>
+    <div class="fb-r" style="display:flex;gap:18px;flex-wrap:wrap"><a href="/privacy" data-i18n="foot_privacy" style="color:inherit">Приватность</a><a href="/terms" data-i18n="foot_terms" style="color:inherit">Условия</a><a href="/support" data-i18n="foot_support" style="color:inherit">Поддержка</a></div>
   </div>
 </footer>
 
@@ -1180,7 +1181,7 @@ const I18N={
     rep_eyebrow:'Демо-отчёт',rep_h2:'Вот что вы увидите через 10 минут',rep_sub:'Один и тот же тест «Тулс», два кандидата. Разница читается за секунду — брать или нет, куда ставить, где будет трение.',rep_a_name:'Кандидат А',rep_a_role:'менеджер по продажам',rep_a_badge:'Вейтер · осторожно',rep_a_verdict:'<b style="color:#ff9a83">Не брать в продажи.</b> Обаятелен, но не дожимает и гаснет под давлением. Подойдёт туда, где важен контакт, а не результат.',rep_b_name:'Кандидат Б',rep_b_role:'менеджер по продажам',rep_b_badge:'Виннер · брать',rep_b_verdict:'<b style="color:#5fe6b0">Брать в продажи.</b> Дожимает, держит удар и стабильно активен. Трение — с излишне мягкими коллегами; ставить на самостоятельный участок.',rep_l_pers:'Настойчивость',rep_l_self:'Самообладание',rep_l_pos:'Позитивность',rep_l_act:'Активность',rep_l_att:'Внимательность',rep_cta:'Оценить первого кандидата — бесплатно →',
     ts_h:'— это почти рабочая неделя руководителя',ts_p:'Каждый месяц. Система забирает рутину — рассылку тестов, первичные звонки, отсев — а руководителю остаётся то, ради чего его и наняли.',ts_cta:'Начать бесплатно →',
     foot_copy:'Мы показываем, кто даёт результат. Решение — за вами.',foot_tagline:'© HR PRO AI · технология, которая чувствует людей',foot_referral:'Пригласить и получить бонус',
-    foot_col_product:'Продукт',foot_col_method:'Методика',foot_col_account:'Аккаунт',foot_method_link:'Виннер / Дуер / Вейтер',
+    foot_col_product:'Продукт',foot_col_method:'Методика',foot_col_account:'Аккаунт',foot_method_link:'Виннер / Дуер / Вейтер',foot_privacy:'Приватность',foot_terms:'Условия',foot_support:'Поддержка',
     sticky_cta:'Начать бесплатно — тесты в подарок →',
     pop_eyebrow:'Бесплатный гайд',pop_slogan:'технология, которая чувствует людей',pop_h:'7 признаков Виннера, которые видно на собеседовании',
     pop_lead:'32 страницы. 11 минут чтения. Применить можно уже на завтрашнем собеседовании.',
@@ -1289,7 +1290,7 @@ const I18N={
     rep_eyebrow:'Raport demo',rep_h2:'Oto co zobaczysz po 10 minutach',rep_sub:'Ten sam test „Tools”, dwóch kandydatów. Różnicę widać w sekundę — brać czy nie, gdzie postawić, gdzie będzie tarcie.',rep_a_name:'Kandydat A',rep_a_role:'menedżer sprzedaży',rep_a_badge:'Waiter · ostrożnie',rep_a_verdict:'<b style="color:#ff9a83">Nie brać do sprzedaży.</b> Ma urok, ale nie domyka i gaśnie pod presją. Nada się tam, gdzie ważny jest kontakt, nie wynik.',rep_b_name:'Kandydat B',rep_b_role:'menedżer sprzedaży',rep_b_badge:'Winner · brać',rep_b_verdict:'<b style="color:#5fe6b0">Brać do sprzedaży.</b> Domyka, trzyma cios i jest stabilnie aktywny. Tarcie — ze zbyt miękkimi współpracownikami; postawić na samodzielny odcinek.',rep_l_pers:'Upór',rep_l_self:'Opanowanie',rep_l_pos:'Pozytywność',rep_l_act:'Aktywność',rep_l_att:'Uważność',rep_cta:'Oceń pierwszego kandydata — za darmo →',
     ts_h:'— to niemal roboczy tydzień menedżera',ts_p:'Co miesiąc. System zabiera rutynę — wysyłkę testów, wstępne rozmowy, selekcję — a menedżerowi zostaje to, po co go zatrudniono.',ts_cta:'Zacznij za darmo →',
     foot_copy:'Pokazujemy, kto daje wynik. Decyzja należy do ciebie.',foot_tagline:'© HR PRO AI · technologia, która czuje ludzi',foot_referral:'Zaproś i odbierz bonus',
-    foot_col_product:'Produkt',foot_col_method:'Metodyka',foot_col_account:'Konto',foot_method_link:'Winner / Doer / Waiter',
+    foot_col_product:'Produkt',foot_col_method:'Metodyka',foot_col_account:'Konto',foot_method_link:'Winner / Doer / Waiter',foot_privacy:'Prywatność',foot_terms:'Regulamin',foot_support:'Pomoc',
     sticky_cta:'Zacznij za darmo — testy w prezencie →',
     pop_eyebrow:'Darmowy przewodnik',pop_slogan:'technologia, która czuje ludzi',pop_h:'7 oznak Winnera, które widać na rozmowie',
     pop_lead:'32 strony. 11 minut czytania. Zastosujesz już na jutrzejszej rozmowie.',
@@ -1399,7 +1400,7 @@ const I18N={
     rep_eyebrow:'Demo report',rep_h2:'Here’s what you’ll see in 10 minutes',rep_sub:'The same “Tools” test, two candidates. The difference reads in a second — hire or not, where to place them, where the friction will be.',rep_a_name:'Candidate A',rep_a_role:'sales manager',rep_a_badge:'Waiter · caution',rep_a_verdict:'<b style="color:#ff9a83">Don’t hire for sales.</b> Charming, but doesn’t close and fades under pressure. Fits where contact matters more than results.',rep_b_name:'Candidate B',rep_b_role:'sales manager',rep_b_badge:'Winner · hire',rep_b_verdict:'<b style="color:#5fe6b0">Hire for sales.</b> Closes, takes the hit and stays consistently active. Friction — with overly soft colleagues; put them on an independent patch.',rep_l_pers:'Persistence',rep_l_self:'Composure',rep_l_pos:'Positivity',rep_l_act:'Activity',rep_l_att:'Attention',rep_cta:'Assess your first candidate — free →',
     ts_h:'— that’s almost a manager’s working week',ts_p:'Every month. The system takes the routine — sending tests, first calls, screening — and the manager is left with what they were hired for.',ts_cta:'Start free →',
     foot_copy:'We show who delivers. The decision is yours.',foot_tagline:'© HR PRO AI · technology that senses people',foot_referral:'Refer and earn a bonus',
-    foot_col_product:'Product',foot_col_method:'Method',foot_col_account:'Account',foot_method_link:'Winner / Doer / Waiter',
+    foot_col_product:'Product',foot_col_method:'Method',foot_col_account:'Account',foot_method_link:'Winner / Doer / Waiter',foot_privacy:'Privacy',foot_terms:'Terms',foot_support:'Support',
     sticky_cta:'Start free — tests on us →',
     pop_eyebrow:'Free guide',pop_slogan:'technology that senses people',pop_h:'7 signs of a Winner you can spot in an interview',
     pop_lead:'32 pages. An 11-minute read. Usable at tomorrow’s interview.',

@@ -1174,7 +1174,7 @@ async function api(req, env, url, exec) {
   if (p === '/sitemap.xml') { // авто-sitemap: статические страницы + опубликованные посты блога
     const base = (env.BASE_URL || 'https://hr-pro.ai').replace(/\/+$/, '');
     const gs = await settings();
-    const staticU = ['/', '/blog', '/login', '/privacy', '/terms', '/support'];
+    const staticU = ['/', '/blog', '/privacy', '/terms', '/support']; // /login закрыт в robots.txt — в sitemap ему не место
     const posts = (gs.blogPosts || []).filter(x => x && x.published && x.slug);
     const rows = [
       ...staticU.map(u => `  <url><loc>${base}${u}</loc></url>`),
@@ -3881,6 +3881,8 @@ const HTML_MAP = [
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // www.hr-pro.ai → hr-pro.ai одним 301 (иначе Google видит дубль главной)
+    if (url.hostname.startsWith('www.')) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
     try {
       if (url.pathname.startsWith('/api/') || url.pathname === '/sitemap.xml') {
         const res = await api(req, env, url, ctx);
