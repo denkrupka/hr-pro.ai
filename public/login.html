@@ -349,6 +349,10 @@ async function submit(e){
       toast(d.code==='ip_limit'?t('ipLimitErr'):d.error||t('errGeneric'));btn.disabled=false;btn.innerHTML=orig;return;
     }
     if(!isLogin){ // регистрация: подтверждение email обязательно перед входом
+      try{ // OpenAI Ads: хеш email (SHA-256) для сопоставления конверсии, сам email не уходит
+        const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email.trim().toLowerCase()));
+        oaiq("init",{pixelId:"A8w5CnTeLkc4QRHiS62p6p",user:{email_sha256:Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}});
+      }catch(_){}
       oaiq("measure","registration_completed",{type:"customer_action"}); // OpenAI Ads
       if(d.needVerify){location.href='/verify-email?e='+encodeURIComponent(d.email||email);return;}
       location.href='/onboarding.html';return;
